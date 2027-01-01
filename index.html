@@ -10,46 +10,26 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101a28;color:#e8eef7;font-family:Arial,sans-serif}
-header{background:#172231;padding:15px;border-bottom:1px solid #344459;position:sticky;top:0;z-index:50}
-.header-title{font-size:18px;font-weight:bold}
-.subtitle{color:#91a0b3;font-size:11px;margin-top:5px}
-.creator-watermark{margin-top:9px;padding-top:8px;border-top:1px solid #344459;color:#71849b;font-size:9px;letter-spacing:1.5px}
-.creator-watermark strong{color:#39c99a;font-size:10px}
+header{background:#172231;padding:12px 15px;border-bottom:1px solid #344459;position:sticky;top:0;z-index:50;font-size:17px;font-weight:bold}
 .container{padding:12px;padding-bottom:100px}
 .panel{background:#172231;border:1px solid #344459;border-radius:10px;padding:12px;margin-bottom:12px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.section-title{font-size:14px;font-weight:bold;margin-bottom:12px}
+.section-title{font-size:14px;font-weight:bold}
 select{background:#243448;color:white;border:1px solid #40536a;border-radius:6px;padding:9px}
-.price{font-size:25px;font-weight:bold;margin-top:12px}
-.change{color:#39c99a;font-size:13px;margin-top:4px}
-.muted{color:#91a0b3;font-size:11px;line-height:1.7}
-.status{font-size:11px;color:#91a0b3;margin-top:7px}
-#chart{width:100%;height:340px}
-.instrument{display:flex;flex-wrap:wrap;gap:7px}
+.price{font-size:26px;font-weight:bold;margin-top:10px}
+.status{font-size:11px;color:#91a0b3;margin-top:5px}
+#chart{width:100%;height:380px}
+.instrument{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 .instrument label{background:#243448;border:1px solid #40536a;border-radius:6px;padding:8px;font-size:11px}
 .instrument input{accent-color:#39c99a}
 .zone{background:#202f42;border-left:4px solid #e45c68;border-radius:7px;padding:10px;margin-bottom:9px;font-size:12px}
 .zone.demand{border-left-color:#39c99a}
-.zone-title{font-weight:bold;margin-bottom:6px}
+.zone-title{font-weight:bold;margin-bottom:5px}
 .signal{background:#202f42;border:1px solid #344459;border-radius:8px;padding:12px;margin-top:8px}
-.signal-buy{border-left:4px solid #39c99a}
-.signal-sell{border-left:4px solid #e45c68}
-.signal-wait{border-left:4px solid #e5b85c}
-.signal-title{font-weight:bold;margin-bottom:8px}
-.tag{display:inline-block;padding:5px 8px;border-radius:5px;font-size:10px;font-weight:bold}
-.tag-red{background:#54252e;color:#ff9ca5}
-.tag-yellow{background:#4c3d20;color:#f5d17d}
-.tag-green{background:#153d32;color:#69dfb6}
-.tag-blue{background:#203b59;color:#9cc9ff}
-.news-event{background:#202f42;border:1px solid #344459;border-radius:8px;padding:12px;margin-bottom:10px}
-.news-event h3{font-size:13px;margin:8px 0}
-.news-event p{font-size:11px;color:#aab7c8;line-height:1.6;margin:5px 0}
-.news-time{font-size:11px;color:#91a0b3}
-.news-impact{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.signal-title{font-weight:bold;margin-bottom:6px}
+.muted{color:#91a0b3;font-size:11px;line-height:1.7}
 .divider{border-top:1px solid #344459;margin:12px 0}
-.action-button{background:#243448;color:#e8eef7;border:1px solid #40536a;border-radius:7px;padding:10px 12px;font-size:12px}
-.page{display:none}
-.page.active{display:block}
+.page{display:none}.page.active{display:block}
 footer{position:fixed;bottom:0;left:0;right:0;z-index:100;background:#0d1520;border-top:1px solid #344459;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
 footer button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:54px;border-radius:9px;border:1px solid #2d3c50;background:#1b2939;color:#91a0b3;font-size:10px}
 footer button .nav-icon{font-size:19px;line-height:20px}
@@ -57,14 +37,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
 </style>
 </head>
 <body>
-<header>
-  <div class="header-title">TRADING ANALYZER</div>
-  <div class="subtitle">Live Market Analysis · Forex</div>
-  <div class="creator-watermark">
-    CREATED BY <strong>FERIZAL NURDIANSYAH</strong>
-  </div>
-</header>
-
+<header>TRADING ANALYZER</header>
 <div class="container">
 
 <section id="pageChart" class="page active">
@@ -72,36 +45,18 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
     <div class="row">
       <div class="section-title">CHART · <span id="symbolTitle">XAUUSD</span></div>
       <select id="symbol">
-        <option value="XAUUSD">XAUUSD</option>
-        <option value="EURUSD">EURUSD</option>
-        <option value="GBPUSD">GBPUSD</option>
-        <option value="USDJPY">USDJPY</option>
+        <option>XAUUSD</option><option>EURUSD</option>
+        <option>GBPUSD</option><option>USDJPY</option>
       </select>
       <select id="timeframe">
-        <option value="M1">M1</option>
-        <option value="M3">M3</option>
-        <option value="M5" selected>M5</option>
-        <option value="M15">M15</option>
-        <option value="M30">M30</option>
-        <option value="H1">H1</option>
-        <option value="H4">H4</option>
-        <option value="D1">D1</option>
-        <option value="W1">W1</option>
-        <option value="MN1">MN1</option>
+        <option>M1</option><option>M5</option><option>M15</option>
+        <option>M30</option><option>H1</option><option>H4</option><option>D1</option>
       </select>
     </div>
-    <div class="price" id="price">Menghubungkan harga...</div>
-    <div class="change" id="change">Menunggu data live</div>
-    <div class="status" id="marketStatus">Menghubungkan ke BiQuote...</div>
-    <div class="status" id="lastUpdate">Belum ada pembaruan</div>
+    <div class="price" id="price">-</div>
+    <div class="status" id="marketStatus">Menghubungkan...</div>
   </div>
-
-  <div class="panel">
-    <div class="section-title">LIVE PRICE CHART</div>
-    <div id="chart"></div>
-    <div class="muted" id="chartInfo">Menunggu data candle.</div>
-  </div>
-
+  <div class="panel"><div id="chart"></div></div>
   <div class="panel">
     <div class="section-title">INSTRUMEN CHART</div>
     <div class="instrument">
@@ -119,150 +74,48 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
       <label><input type="checkbox"> MA24 H1</label>
       <label><input type="checkbox"> Fibonacci</label>
     </div>
-    <p class="muted">Sumber harga live: BiQuote. Data candle dan tick akan ditampilkan sesuai ketersediaan sumber.</p>
   </div>
 </section>
 
 <section id="pageAnalysis" class="page">
   <div class="panel">
-    <div class="row">
-      <div class="section-title">TECHNICAL ANALYSIS</div>
-      <span class="tag tag-blue">MULTI-TIMEFRAME</span>
-    </div>
-    <p class="muted">Analisis menggunakan candle terbaru sesuai timeframe.</p>
-    <div class="signal signal-wait">
-      <div class="signal-title">MARKET DIRECTION</div>
-      <div id="marketDirection">Menunggu data analisis.</div>
-      <div class="muted" id="trendReason">Trend belum ditentukan.</div>
+    <div class="section-title">TECHNICAL ANALYSIS</div>
+    <div class="signal">
+      <div class="signal-title" id="marketDirection">-</div>
+      <div class="muted" id="trendReason"></div>
     </div>
   </div>
-
   <div class="panel">
-    <div class="section-title">ANALISIS MULTI-TIMEFRAME</div>
-    <div id="multiTimeframe">
-      <div class="row"><span>M5</span><span class="tag tag-yellow">Menunggu analisis</span></div>
-      <div class="divider"></div>
-      <div class="row"><span>M15</span><span class="tag tag-yellow">Menunggu analisis</span></div>
-      <div class="divider"></div>
-      <div class="row"><span>H1</span><span class="tag tag-yellow">Menunggu analisis</span></div>
-      <div class="divider"></div>
-      <div class="row"><span>H4</span><span class="tag tag-yellow">Menunggu analisis</span></div>
-      <div class="divider"></div>
-      <div class="row"><span>D1</span><span class="tag tag-yellow">Menunggu analisis</span></div>
-    </div>
-  </div>
-
-  <div class="panel">
-    <div class="section-title">SUPPLY & DEMAND</div>
-    <div id="supplyZones"></div>
+    <div class="section-title">SUPPLY &amp; DEMAND</div>
+    <div id="supplyZones" style="margin-top:10px"></div>
     <div id="demandZones"></div>
   </div>
-
-  <div class="panel">
-    <div class="section-title">MARKET STRUCTURE</div>
-    <div class="muted" id="marketStructure">
-      HH · HL · LH · LL<br>
-      BOS · CHoCH<br>
-      RBR · DBD · SNR<br>
-      Order Block · Fair Value Gap<br>
-      Fibonacci · Engulfing · MA24
-    </div>
-  </div>
-
   <div class="panel">
     <div class="section-title">REKOMENDASI POSISI</div>
-    <div id="tradeSignal" class="signal signal-wait">
-      <div class="signal-title">WAIT / MENUNGGU</div>
-      <div class="muted">Menunggu konfirmasi analisis.</div>
-    </div>
-    <div class="divider"></div>
-    <div class="muted" id="tradeLevels">
-      Entry: --<br>
-      Stop Loss: --<br>
-      Take Profit: --<br>
-      Risk/Reward: --<br>
-      Probabilitas: Belum tervalidasi
-    </div>
+    <div class="signal" id="tradeSignal">-</div>
   </div>
 </section>
 
 <section id="pageNews" class="page">
-  <div class="panel">
-    <div class="row">
-      <div class="section-title">ECONOMIC NEWS</div>
-      <span class="tag tag-blue">NEWS CENTER</span>
-    </div>
-    <p class="muted">Kalender ekonomi dan perlindungan sinyal trading.</p>
-  </div>
-  <div class="panel">
-    <div class="section-title">SIGNAL PROTECTION</div>
-    <div class="signal signal-wait">
-      <div class="signal-title">STATUS BERITA</div>
-      <div class="muted" id="newsProtection">Menunggu sumber kalender ekonomi.</div>
-    </div>
-  </div>
-  <div class="panel">
-    <div class="section-title">UPCOMING ECONOMIC NEWS</div>
-    <div id="newsCalendar" class="muted">Data kalender ekonomi belum tersedia.</div>
-  </div>
-  <div class="panel">
-    <div class="section-title">POST NEWS ANALYSIS</div>
-    <div class="muted" id="postNewsAnalysis">Menunggu data berita dan reaksi harga.</div>
-  </div>
+  <div class="panel"><div class="section-title">ECONOMIC NEWS</div>
+  <div class="muted" id="newsCalendar" style="margin-top:8px">-</div></div>
 </section>
 
 <section id="pageJournal" class="page">
-  <div class="panel">
-    <div class="section-title">TRADING JOURNAL</div>
-    <p class="muted">Riwayat rekomendasi dan catatan analisis.</p>
-  </div>
-  <div class="panel">
-    <div class="section-title">RIWAYAT SINYAL</div>
-    <div id="journalHistory" class="muted">Belum ada riwayat sinyal.</div>
-  </div>
+  <div class="panel"><div class="section-title">JURNAL</div>
+  <div class="muted" id="journalHistory" style="margin-top:8px">-</div></div>
 </section>
 
 <section id="pageSettings" class="page">
   <div class="panel">
-    <div class="section-title">PENGATURAN APLIKASI</div>
-    <div class="row">
-      <span>Instrumen utama</span>
-      <select id="settingSymbol">
-        <option value="XAUUSD">XAUUSD</option>
-        <option value="EURUSD">EURUSD</option>
-        <option value="GBPUSD">GBPUSD</option>
-        <option value="USDJPY">USDJPY</option>
-      </select>
-    </div>
+    <div class="section-title">PENGATURAN</div>
+    <div class="row" style="margin-top:10px"><span>Instrumen</span>
+      <select id="settingSymbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option></select></div>
     <div class="divider"></div>
-    <div class="row">
-      <span>Timeframe utama</span>
-      <select id="settingTimeframe">
-        <option>M1</option><option>M3</option><option>M5</option>
-        <option>M15</option><option>M30</option><option>H1</option>
-        <option>H4</option><option>D1</option><option>W1</option><option>MN1</option>
-      </select>
-    </div>
-  </div>
-  <div class="panel">
-    <div class="section-title">STATUS KONEKSI</div>
-    <div class="muted" id="connectionStatus">
-      Chart: Menunggu data<br>
-      Harga live: Menghubungkan<br>
-      Mesin analisis: Menunggu data<br>
-      Economic News: Belum terhubung
-    </div>
-  </div>
-  <div class="panel">
-    <div class="section-title">APPLICATION INFORMATION</div>
-    <div class="muted">
-      Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>
-      Version: 3.0.0
-    </div>
+    <div class="row"><span>Timeframe</span>
+      <select id="settingTimeframe"><option>M1</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></div>
   </div>
 </section>
-
 </div>
 
 <footer>
@@ -274,332 +127,212 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
 </footer>
 
 <script>
-const API_BASE = "https://biquote.io";
-const WORKER_URL = "https://trading-analyzer-api.ferizalnurdiansyah-2019.workers.dev";
-
-let symbol = "XAUUSD";
-let timeframe = "M5";
-let connection = null;
-let chart = null;
-let candleSeries = null;
-let candleData = [];
-let currentPrice = null;
-let lastTickTime = null;
-let reconnecting = false;
-
-const intervals = {
-  M1: 60, M3: 180, M5: 300, M15: 900,
-  M30: 1800, H1: 3600, H4: 14400,
-  D1: 86400, W1: 604800, MN1: 2592000
-};
-
+const API = "https://biquote.io";
+const TF = { M1:["1m",60], M5:["5m",300], M15:["15m",900],
+             M30:["30m",1800], H1:["1h",3600], H4:["4h",14400], D1:["1d",86400] };
 const $ = id => document.getElementById(id);
 
-function setStatus(message) {
-  $("marketStatus").textContent = message;
-  $("connectionStatus").innerHTML =
-    "Chart: " + (chart ? "Aktif" : "Menunggu") +
-    "<br>Harga live: " + message +
-    "<br>Mesin analisis: Menunggu data" +
-    "<br>Economic News: Belum terhubung";
+let symbol = "XAUUSD", timeframe = "M5";
+let chart, series, connection = null;
+let bars = [], limit = 500, loading = false, exhausted = false;
+let priceSpan = 20, lastStatus = "";
+
+const digits = () => symbol === "XAUUSD" ? 2 : symbol === "USDJPY" ? 3 : 5;
+const fmt = p => p.toFixed(digits());
+
+function setStatus(s){
+  if (s === lastStatus) return;          // jangan tulis DOM tiap tick
+  lastStatus = s;
+  $("marketStatus").textContent = s;
 }
 
-function initChart() {
+function initChart(){
   chart = LightweightCharts.createChart($("chart"), {
-    width: $("chart").clientWidth,
-    height: 340,
-    layout: {
-      background: { color: "#172231" },
-      textColor: "#aab7c8"
-    },
-    grid: {
-      vertLines: { color: "#26364a" },
-      horzLines: { color: "#26364a" }
-    },
-    rightPriceScale: { borderColor: "#344459" },
-    timeScale: {
-      borderColor: "#344459",
-      timeVisible: true,
-      secondsVisible: false
-    },
-    crosshair: { mode: 0 }
+    width: $("chart").clientWidth, height: 380,
+    layout:{ background:{color:"#172231"}, textColor:"#aab7c8" },
+    grid:{ vertLines:{color:"#26364a"}, horzLines:{color:"#26364a"} },
+    rightPriceScale:{ borderColor:"#344459", autoScale:false },
+    timeScale:{ borderColor:"#344459", timeVisible:true, secondsVisible:false },
+    handleScroll:{ mouseWheel:false, pressedMouseMove:true, horzTouchDrag:true, vertTouchDrag:false },
+    handleScale:{ mouseWheel:false, pinch:true,
+                  axisPressedMouseMove:{ time:false, price:true } },
+    crosshair:{ mode:0 }
+  });
+  series = chart.addCandlestickSeries({
+    upColor:"#39c99a", downColor:"#e45c68",
+    borderUpColor:"#39c99a", borderDownColor:"#e45c68",
+    wickUpColor:"#39c99a", wickDownColor:"#e45c68",
+    priceFormat:{ type:"price", precision:digits(), minMove:Math.pow(10,-digits()) }
   });
 
-  candleSeries = chart.addCandlestickSeries({
-    upColor: "#39c99a",
-    downColor: "#e45c68",
-    borderUpColor: "#39c99a",
-    borderDownColor: "#e45c68",
-    wickUpColor: "#39c99a",
-    wickDownColor: "#e45c68"
+  // scroll = zoom harga naik-turun
+  $("chart").addEventListener("wheel", e => {
+    e.preventDefault();
+    priceSpan = Math.min(Math.max(priceSpan * (e.deltaY > 0 ? 1.1 : 0.9), 1), 500);
+    if (bars.length) setPriceRange(bars[bars.length-1].close);
+  }, { passive:false });
+
+  // geser mentok kiri = muat candle lebih lama
+  chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
+    if (r && r.from < 10) loadHistory(true);
   });
 
-  window.addEventListener("resize", () => {
-    chart.applyOptions({ width: $("chart").clientWidth });
-  });
+  window.addEventListener("resize", () =>
+    chart.applyOptions({ width:$("chart").clientWidth }));
 }
 
-function updatePrice(price) {
-  if (!Number.isFinite(price) || price <= 0) return;
+function setPriceRange(center){
+  chart.priceScale("right").setVisibleRange({
+    from: center - priceSpan/2, to: center + priceSpan/2 });
+}
 
-  currentPrice = price;
-  $("price").textContent = price.toFixed(symbol === "USDJPY" ? 3 : 5);
+/* ---- simpan candle di HP, biar history numpuk terus ---- */
+const cacheKey = () => "bars_" + symbol + "_" + timeframe;
+function loadCache(){
+  try { return JSON.parse(localStorage.getItem(cacheKey())) || []; }
+  catch(e){ return []; }
+}
+function saveCache(){
+  try { localStorage.setItem(cacheKey(), JSON.stringify(bars.slice(-5000))); }
+  catch(e){}
+}
 
-  $("change").textContent = "Harga tengah (mid) BiQuote";
-  $("lastUpdate").textContent =
-    "Pembaruan terakhir: " + new Date().toLocaleTimeString("id-ID");
+function mergeBars(incoming){
+  const map = new Map(bars.map(b => [b.time, b]));
+  incoming.forEach(b => map.set(b.time, b));
+  bars = [...map.values()].sort((a,b) => a.time - b.time);
+}
 
-  const now = Math.floor(Date.now() / 1000);
-  const duration = intervals[timeframe] || 300;
-  const candleTime = Math.floor(now / duration) * duration;
+async function loadHistory(more){
+  if (loading || (more && exhausted)) return;
+  loading = true;
+  try {
+    if (more) limit += 500;
+    const [interval] = TF[timeframe];
+    const res = await fetch(`${API}/api/${symbol}/ohlc?interval=${interval}&limit=${limit}`);
+    const data = await res.json();
+    const got = (data.bars || []).map(b => ({
+      time: Math.floor(new Date(b.openTime).getTime()/1000),
+      open:+b.open, high:+b.high, low:+b.low, close:+b.close
+    })).filter(b => isFinite(b.close));
 
-  if (candleData.length) {
-    let last = candleData[candleData.length - 1];
+    const before = bars.length ? bars[0].time : null;
+    mergeBars(got);
+    if (more && before !== null && bars[0].time >= before) exhausted = true;
 
-    if (last.time === candleTime) {
-      last.high = Math.max(last.high, price);
-      last.low = Math.min(last.low, price);
-      last.close = price;
-      candleSeries.update(last);
-    } else if (candleTime > last.time) {
-      const next = {
-        time: candleTime,
-        open: last.close,
-        high: Math.max(last.close, price),
-        low: Math.min(last.close, price),
-        close: price
-      };
-
-      candleData.push(next);
-      candleSeries.update(next);
+    series.setData(bars);
+    saveCache();
+    if (!more && bars.length){
+      chart.timeScale().scrollToRealTime();
+      setPriceRange(bars[bars.length-1].close);
+      $("price").textContent = fmt(bars[bars.length-1].close);
     }
+    runAnalysis();
+  } catch(e){ setStatus("Gagal muat candle"); }
+  loading = false;
+}
+
+function onTick(bid){
+  if (!isFinite(bid) || bid <= 0 || !bars.length) return;
+  $("price").textContent = fmt(bid);
+  setStatus("LIVE · " + symbol + " · " + timeframe);
+
+  const dur = TF[timeframe][1];
+  const t = Math.floor(Date.now()/1000 / dur) * dur;
+  let last = bars[bars.length-1];
+
+  if (t > last.time){
+    last = { time:t, open:last.close, high:Math.max(last.close,bid),
+             low:Math.min(last.close,bid), close:bid };
+    bars.push(last);
+    saveCache();
   } else {
-    const first = {
-      time: candleTime,
-      open: price,
-      high: price,
-      low: price,
-      close: price
-    };
-    candleData = [first];
-    candleSeries.setData(candleData);
+    last.high = Math.max(last.high, bid);
+    last.low  = Math.min(last.low, bid);
+    last.close = bid;
   }
+  series.update(last);
 
-  $("chartInfo").textContent =
-    "Harga live diterima. Candle aktif: " + timeframe;
-
-  runAnalysis();
+  const r = chart.priceScale("right").getVisibleRange();
+  if (r && (bid > r.to - priceSpan*0.1 || bid < r.from + priceSpan*0.1))
+    setPriceRange(bid);
 }
 
-function extractPrice(data) {
-  if (!data) return null;
+async function connect(){
+  connection = new signalR.HubConnectionBuilder()
+    .withUrl(API + "/hubs/tick", {
+      transport: signalR.HttpTransportType.WebSockets })
+    .withAutomaticReconnect([0,1000,3000,5000,10000])
+    .build();
 
-  if (typeof data === "number") return data;
-
-  const bid = Number(data.bid);
-  const ask = Number(data.ask);
-  const mid = Number(data.mid);
-  const last = Number(data.last);
-
-  if (Number.isFinite(mid) && mid > 0) return mid;
-  if (Number.isFinite(bid) && bid > 0 &&
-      Number.isFinite(ask) && ask > 0) {
-    return (bid + ask) / 2;
-  }
-  if (Number.isFinite(last) && last > 0) return last;
-
-  return null;
-}
-
-async function connectBiQuote() {
-  try {
-    setStatus("Menghubungkan BiQuote...");
-
-    connection = new signalR.HubConnectionBuilder()
-      .withUrl(API_BASE + "/hubs/tick")
-      .withAutomaticReconnect()
-      .build();
-
-    connection.on("ReceiveTick", data => {
-      const incomingSymbol =
-        String(data.symbol || data.Symbol || "").toUpperCase();
-
-      if (incomingSymbol && incomingSymbol !== symbol.toUpperCase()) return;
-
-      const price = extractPrice(data);
-      if (price !== null) {
-        lastTickTime = Date.now();
-        updatePrice(price);
-        setStatus("LIVE · BiQuote");
-      }
-    });
-
-    connection.onreconnecting(() => {
-      setStatus("Koneksi terputus, mencoba kembali...");
-    });
-
-    connection.onreconnected(async () => {
-      await subscribeSymbol();
-      setStatus("LIVE · BiQuote tersambung kembali");
-    });
-
-    await connection.start();
-    await subscribeSymbol();
-
-    setStatus("Terhubung · menunggu tick");
-  } catch (error) {
-    console.error("BiQuote connection:", error);
-    setStatus("Koneksi gagal: " + error.message);
-  }
-}
-
-async function subscribeSymbol() {
-  if (!connection ||
-      connection.state !== signalR.HubConnectionState.Connected) return;
-
-  try {
+  connection.on("ReceiveTick", d => {
+    if (String(d.symbol||"").toUpperCase() !== symbol) return;
+    onTick(Number(d.bid));            // bid, bukan mid
+  });
+  connection.onreconnecting(() => setStatus("Terputus, menyambung lagi..."));
+  connection.onreconnected(async () => {
     await connection.invoke("Subscribe", [symbol]);
-  } catch (error) {
-    console.error("Subscribe gagal:", error);
-    setStatus("Gagal berlangganan simbol");
-  }
+    loadHistory(false);
+  });
+
+  await connection.start();
+  await connection.invoke("Subscribe", [symbol]);
 }
 
-async function changeSymbol(nextSymbol) {
-  symbol = nextSymbol;
+async function reload(){
+  bars = loadCache(); limit = 500; exhausted = false;
+  series.setData(bars);
   $("symbolTitle").textContent = symbol;
-  $("price").textContent = "Menunggu harga...";
-  candleData = [];
-  currentPrice = null;
-  candleSeries.setData([]);
-
-  if (connection &&
-      connection.state === signalR.HubConnectionState.Connected) {
-    try {
-      await connection.invoke("Unsubscribe", [symbol]);
-    } catch (e) {}
-    await subscribeSymbol();
-  }
+  await loadHistory(false);
+  if (connection && connection.state === signalR.HubConnectionState.Connected)
+    await connection.invoke("Subscribe", [symbol]);
 }
 
-function detectTrend(data) {
-  if (data.length < 10) return "Belum cukup data";
-
-  const recent = data.slice(-10);
-  const first = recent[0].close;
-  const last = recent[recent.length - 1].close;
-
-  if (last > first) return "BULLISH";
-  if (last < first) return "BEARISH";
-  return "SIDEWAYS";
-}
-
-function runAnalysis() {
-  if (candleData.length < 10) return;
-
-  const trend = detectTrend(candleData);
-  const latest = candleData[candleData.length - 1];
+function runAnalysis(){
+  if (bars.length < 20) return;
+  const recent = bars.slice(-10);
+  const trend = recent[9].close > recent[0].close ? "BULLISH"
+              : recent[9].close < recent[0].close ? "BEARISH" : "SIDEWAYS";
+  const res = Math.max(...bars.slice(-20).map(b => b.high));
+  const sup = Math.min(...bars.slice(-20).map(b => b.low));
 
   $("marketDirection").textContent = trend;
-  $("trendReason").textContent =
-    "Perbandingan harga penutupan 10 candle terakhir.";
-
-  const highs = candleData.slice(-20).map(c => c.high);
-  const lows = candleData.slice(-20).map(c => c.low);
-  const resistance = Math.max(...highs);
-  const support = Math.min(...lows);
-
+  $("trendReason").textContent = symbol + " · " + timeframe;
   $("supplyZones").innerHTML =
-    '<div class="zone"><div class="zone-title">RESISTANCE / SUPPLY</div>' +
-    "Area atas: " + resistance.toFixed(5) +
-    "<br>Dasar: harga tertinggi dari 20 candle terakhir.</div>";
-
+    '<div class="zone"><div class="zone-title">RESISTANCE / SUPPLY</div>' + fmt(res) + '</div>';
   $("demandZones").innerHTML =
-    '<div class="zone demand"><div class="zone-title">SUPPORT / DEMAND</div>' +
-    "Area bawah: " + support.toFixed(5) +
-    "<br>Dasar: harga terendah dari 20 candle terakhir.</div>";
-
-  const direction = trend === "BULLISH"
-    ? "Potensi BUY"
-    : trend === "BEARISH"
-      ? "Potensi SELL"
-      : "WAIT";
-
+    '<div class="zone demand"><div class="zone-title">SUPPORT / DEMAND</div>' + fmt(sup) + '</div>';
   $("tradeSignal").innerHTML =
-    '<div class="signal-title">' + direction + '</div>' +
-    '<div class="muted">Harga terakhir: ' +
-    latest.close.toFixed(5) +
-    '<br>Support: ' + support.toFixed(5) +
-    '<br>Resistance: ' + resistance.toFixed(5) +
-    '<br>Ini pembacaan arah sederhana, bukan sinyal tervalidasi.</div>';
-
-  $("tradeLevels").innerHTML =
-    "Entry: Menunggu konfirmasi<br>" +
-    "Stop Loss: Belum ditentukan<br>" +
-    "Take Profit: Belum ditentukan<br>" +
-    "Risk/Reward: Belum dihitung<br>" +
-    "Probabilitas: Belum tervalidasi";
-
-  $("marketStructure").textContent =
-    "Arah sederhana: " + trend +
-    ". Struktur HH/HL/LH/LL, BOS, CHoCH, RBR/DBD, OB, FVG dan Fibonacci belum dihitung.";
-
-  $("multiTimeframe").innerHTML =
-    ["M5", "M15", "H1", "H4", "D1"].map(tf =>
-      '<div class="row"><span>' + tf +
-      '</span><span class="tag tag-yellow">Belum dianalisis</span></div><div class="divider"></div>'
-    ).join("");
+    '<div class="signal-title">' +
+    (trend === "BULLISH" ? "Potensi BUY" : trend === "BEARISH" ? "Potensi SELL" : "WAIT") +
+    '</div><div class="muted">Harga ' + fmt(bars[bars.length-1].close) +
+    '<br>Support ' + fmt(sup) + '<br>Resistance ' + fmt(res) + '</div>';
 }
 
-function navigate(pageId, button) {
-  document.querySelectorAll(".page").forEach(page =>
-    page.classList.remove("active")
-  );
-  document.querySelectorAll("footer button").forEach(btn =>
-    btn.classList.remove("active")
-  );
-
+function navigate(pageId, btn){
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll("footer button").forEach(b => b.classList.remove("active"));
   $(pageId).classList.add("active");
-  button.classList.add("active");
-
-  if (pageId === "pageChart" && chart) {
-    chart.applyOptions({ width: $("chart").clientWidth });
-  }
+  btn.classList.add("active");
+  if (pageId === "pageChart") chart.applyOptions({ width:$("chart").clientWidth });
 }
+document.querySelectorAll("footer button").forEach(b =>
+  b.addEventListener("click", () => navigate(b.dataset.page, b)));
 
-document.querySelectorAll("footer button").forEach(button => {
-  button.addEventListener("click", () =>
-    navigate(button.dataset.page, button)
-  );
-});
+$("symbol").addEventListener("change", e => {
+  symbol = e.target.value; $("settingSymbol").value = symbol; reload(); });
+$("settingSymbol").addEventListener("change", e => {
+  symbol = e.target.value; $("symbol").value = symbol; reload(); });
+$("timeframe").addEventListener("change", e => {
+  timeframe = e.target.value; $("settingTimeframe").value = timeframe; reload(); });
+$("settingTimeframe").addEventListener("change", e => {
+  timeframe = e.target.value; $("timeframe").value = timeframe; reload(); });
 
-$("symbol").addEventListener("change", event => {
-  changeSymbol(event.target.value);
-});
-
-$("timeframe").addEventListener("change", event => {
-  timeframe = event.target.value;
-  candleData = [];
-  candleSeries.setData([]);
-  $("chartInfo").textContent =
-    "Timeframe berubah ke " + timeframe + ". Menunggu candle baru.";
-});
-
-$("settingSymbol").addEventListener("change", event => {
-  $("symbol").value = event.target.value;
-  changeSymbol(event.target.value);
-});
-
-$("settingTimeframe").addEventListener("change", event => {
-  $("timeframe").value = event.target.value;
-  timeframe = event.target.value;
-  candleData = [];
-  candleSeries.setData([]);
-});
-
+$("timeframe").value = timeframe;
+$("settingTimeframe").value = timeframe;
 initChart();
-connectBiQuote();
-
+reload();
+connect().catch(e => setStatus("Koneksi gagal: " + e.message));
 </script>
 </body>
 </html>
