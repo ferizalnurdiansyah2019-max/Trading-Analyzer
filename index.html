@@ -37,6 +37,9 @@ select{background:#243448;color:white;border:1px solid #40536a;border-radius:6px
 .kotak-lawan{width:16px;height:10px;border:1px dashed #e5b85c;background:rgba(229,184,92,.10)}
 .kotak-tembus{width:16px;height:10px;border:1px dashed #71849b;background:rgba(113,132,155,.12)}
 .garis-ma{width:16px;height:0;border-top:2px solid #c9a227}
+.indikator{display:flex;flex-wrap:wrap;gap:8px}
+.indikator label{display:flex;align-items:center;gap:6px;background:#243448;border:1px solid #40536a;border-radius:20px;padding:7px 12px;font-size:11px}
+.indikator input{accent-color:#39c99a;width:16px;height:16px}
 .zone{background:#202f42;border-left:4px solid #e45c68;border-radius:7px;padding:10px;margin-bottom:9px;font-size:12px;cursor:pointer}
 .zone.demand{border-left-color:#39c99a}
 .zone-title{font-weight:bold;margin-bottom:6px}
@@ -100,9 +103,14 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
       <span><i class="kotak-smc"></i>Zona SMC</span>
       <span><i class="kotak-lawan"></i>Lawan tren</span>
       <span><i class="kotak-tembus"></i>Sudah tembus</span>
-      <span><i class="garis-ma"></i>MA24 H1</span>
+      <span><i class="garis-ma"></i>MA24</span>
     </div>
     <div class="muted" id="chartInfo"></div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">INDIKATOR</div>
+    <div class="indikator" id="indikator"></div>
   </div>
 </section>
 
@@ -137,7 +145,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
     <div class="section-title">MARKET STRUCTURE</div>
     <div class="muted" id="marketStructure">
       HH · HL · LH · LL<br>Break<br>RBR · DBD · SNR<br>
-      Order Block · Fair Value Gap<br>Fibonacci · Engulfing · MA24 H1
+      Order Block · Fair Value Gap<br>Fibonacci · Engulfing · MA24
     </div>
   </div>
   <div class="panel">
@@ -208,7 +216,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 4.4.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 4.5.0</div>
   </div>
 </section>
 
@@ -224,27 +232,37 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
 
 <script>
 const API = "https://biquote.io";
-const TF = { M1:["1m",60,1000], M5:["5m",300,1000], M15:["15m",900,1000],
-             M30:["30m",1800,1000], H1:["1h",3600,1000], H4:["4h",14400,1000],
-             D1:["1d",86400,1000] };
+const TF = { M1:["1m",60,192], M5:["5m",300,192], M15:["15m",900,192],
+             M30:["30m",1800,192], H1:["1h",3600,500], H4:["4h",14400,500],
+             D1:["1d",86400,500] };
 const $ = id => document.getElementById(id);
 
-/* instrumen otomatis, tidak ada centang manual.
-   Cara kerja tiap instrumen tetap sama seperti sebelumnya,
-   tinggal dinyalakan dari sini kalau dibutuhkan. */
-const INST = {
-  smc:true, lawan:true, tembus:true, ma24:true,
-  support:true, resistance:true,
-  bingkai:false, bodyob:false, fvgseparuh:false, fvgtanpa:false,
-  emas:false, engulfing:false, pivot:false, fibo:false
+const INDIKATOR = [
+  ["smc","Zona SMC",true], ["lawan","Lawan tren",true],
+  ["tembus","Sudah tembus",true], ["ma24","MA24",true],
+  ["bingkai","Bingkai",false], ["bodyob","Body OB",false],
+  ["fvgseparuh","FVG separuh",false], ["fvgtanpa","FVG tanpa warna",false],
+  ["emas","Zona emas",false], ["engulfing","Engulfing",false],
+  ["support","Support",false], ["resistance","Resistance",false],
+  ["pivot","Pivot PP",false], ["fibo","Fibo",false]
+];
+const inst = n => {
+  const el = document.querySelector('input[data-inst="' + n + '"]');
+  return el && el.checked;
 };
-const inst = n => !!INST[n];
+function buatIndikator(){
+  $("indikator").innerHTML = INDIKATOR.map(([id, label, nyala]) =>
+    '<label><input type="checkbox" data-inst="' + id + '"' +
+    (nyala ? " checked" : "") + '>' + label + '</label>').join("");
+  document.querySelectorAll("#indikator input").forEach(el =>
+    el.addEventListener("change", mintaGambar));
+}
 
 let symbol = "XAUUSD", timeframe = "M15";
 let chart, series, connection = null;
 let bars = [], zones = [], fvgs = [], srLevels = [], engulfings = [];
-let struktur = [], trenStruktur = 0, maData = [], emaData = [];
-let fibo = null, pivotPP = null;
+let struktur = [], trenStruktur = 0, swingsMayor = [];
+let maData = [], emaData = [], fibo = null, pivotPP = null;
 let loading = false, exhausted = false, muatKe = 0;
 let priceSpan = 20, rangeMin = null, rangeMax = null;
 let lastStatus = "", modeLive = true, gambarUlang = false;
@@ -407,7 +425,7 @@ function initChart(){
   });
 }
 
-/* ================= GAMBAR, URUTAN LAPISAN ================= */
+/* ================= GAMBAR ================= */
 function drawOverlay(){
   const cv = $("overlay"), box = $("chart");
   if (!chart || !bars.length) return;
@@ -484,14 +502,6 @@ function drawOverlay(){
     ctx.fillStyle = "#fff";
     ctx.fillText(teks, kanan+4, y+3);
   }
-  function hargaSumbu(p, warna){
-    const y = Y(p);
-    if (y === null || y < 0 || y > H-25) return;
-    ctx.fillStyle = warna;
-    ctx.fillRect(kanan+1, y-8, W-kanan-1, 16);
-    ctx.fillStyle = "#fff";
-    ctx.fillText(fmt(p), kanan+4, y+3);
-  }
 
   if (fibo){
     if (inst("emas"))
@@ -561,22 +571,11 @@ function drawOverlay(){
     zones.forEach(z => {
       if (!z._kotak) return;
       const merah = z.jenis === "SUPPLY";
-      if (z.tembus){
-        /* label tembus: tulisan kecil saja, tanpa kotak */
-        ctx.fillStyle = "#91a0b3";
-        ctx.font = "10px Arial";
-        const tx = Math.min(z._kotak.x1 + 4, kanan - 42);
-        const ty = merah ? z._kotak.y1 - 4 : z._kotak.y2 + 12;
-        if (ty > 8 && ty < H - 25) ctx.fillText("tembus", tx, ty);
-        ctx.font = "bold 10px Arial";
-      } else {
-        label(z._kotak.x1 + 4, merah ? z._kotak.y1 - 19 : z._kotak.y2 + 3,
-              (merah ? "Supply" : "Area Demand") + " · " +
-              (z._lawan ? "lawan tren" : "searah tren"),
-              merah ? "#c93a47" : "#1e8067");
-        hargaSumbu(z.atas, merah ? "#c93a47" : "#1e8067");
-        hargaSumbu(z.bawah, merah ? "#c93a47" : "#1e8067");
-      }
+      label(z._kotak.x1 + 4, merah ? z._kotak.y1 - 19 : z._kotak.y2 + 3,
+            z.tembus ? "Sudah tembus"
+              : (merah ? "Supply" : "Area Demand") + " · " +
+                (z._lawan ? "lawan tren" : "searah tren"),
+            z.tembus ? "#40536a" : merah ? "#c93a47" : "#1e8067");
     });
 
   if (inst("bingkai") && zonaHidup().length){
@@ -592,7 +591,6 @@ function drawOverlay(){
           null, "rgba(229,184,92,0.9)", false, 2);
   }
 
-  /* MA24 H1, diinterpolasi biar mulus, emas/merah */
   if (inst("ma24") && maData.length){
     const candlePerJam = Math.max(1, Math.round(3600 / TF[timeframe][1]));
     const nilaiDi = i => {
@@ -798,7 +796,7 @@ async function reload(simbolLama){
   const giliran = ++muatKe;
   bars = loadCache(); exhausted = false;
   zones = []; fvgs = []; srLevels = []; engulfings = []; struktur = [];
-  trenStruktur = 0; maData = []; emaData = [];
+  trenStruktur = 0; swingsMayor = []; maData = []; emaData = [];
   fibo = null; pivotPP = null;
   rangeMin = rangeMax = null;
   series.setData(bars);
@@ -836,6 +834,7 @@ function atr(){
 function detectStructure(){
   struktur = [];
   trenStruktur = 0;
+  swingsMayor = [];
   if (bars.length < 30) return;
   const A = atr();
   const swings = [];
@@ -850,6 +849,7 @@ function detectStructure(){
     if (tertinggi) swings.push({ idx:i, konfirmasi:i+5, jenis:"H", harga:b.high, time:b.time });
     if (terendah) swings.push({ idx:i, konfirmasi:i+5, jenis:"L", harga:b.low, time:b.time });
   }
+  swingsMayor = swings;
   let tren = 0;
   let swingHigh = null, swingLow = null;
   const highs = [], lows = [];
@@ -960,66 +960,73 @@ function detectFVG(){
   fvgs = [atasHarga, bawahHarga].filter(Boolean);
 }
 
-/* OB: candle berlawanan terakhir sebelum gerakan pergi,
-   zona setinggi body, saringan ketat */
+/* OB dijangkar ke swing mayor:
+   supply nempel di H, demand nempel di L.
+   Candle asal = candle berlawanan terakhir di sekitar titik swing itu,
+   bukan candle di pullback kecil sesudahnya. */
 function detectZones(){
   zones = [];
-  if (bars.length < 30) return;
+  if (bars.length < 30 || !swingsMayor.length) return;
   const harga = bars[bars.length-1].close;
   const body = b => Math.abs(b.close - b.open);
   const kandidat = [];
-  for (let i = 10; i < bars.length - 3; i++){
-    const asal = bars[i];
-    const rata = bars.slice(i-10, i).reduce((s,b) => s + body(b), 0) / 10;
-    if (!rata) continue;
-    const gerak = bars[i+3].close - asal.close;
-    const kekuatan = Math.abs(gerak) / rata;
-    if (kekuatan <= 3) continue;
-    const turun = gerak < 0;
-    /* asal harus candle berlawanan: naik sebelum jatuh, turun sebelum naik */
-    if (turun && asal.close < asal.open) continue;
-    if (!turun && asal.close > asal.open) continue;
-    /* dan candle sesudahnya harus searah gerakan pergi */
-    if (turun && bars[i+1].close > bars[i+1].open) continue;
-    if (!turun && bars[i+1].close < bars[i+1].open) continue;
-    const sekitar = bars.slice(Math.max(0,i-5), i+6);
-    if (turun && asal.high < Math.max(...sekitar.map(b=>b.high))) continue;
-    if (!turun && asal.low > Math.min(...sekitar.map(b=>b.low))) continue;
 
-    /* zona setinggi body */
-    const atas = Math.max(asal.open, asal.close);
-    const bawah = Math.min(asal.open, asal.close);
-    if (atas - bawah < rata * 0.2) continue;
+  swingsMayor.forEach(sw => {
+    const supply = sw.jenis === "H";
+    /* cari candle asal mundur dari titik swing, maksimal 3 candle,
+       yang berlawanan arah gerakan pergi */
+    let idxAsal = -1;
+    for (let i = sw.idx; i >= Math.max(0, sw.idx - 3); i--){
+      const b = bars[i];
+      if (supply && b.close >= b.open){ idxAsal = i; break; }
+      if (!supply && b.close <= b.open){ idxAsal = i; break; }
+    }
+    if (idxAsal < 0) idxAsal = sw.idx;
+    const asal = bars[idxAsal];
 
+    /* gerakan pergi diukur dari titik swing, bukan dari asal */
+    const sesudah = bars.slice(sw.idx + 1, Math.min(sw.idx + 11, bars.length));
+    if (sesudah.length < 3) return;
+    const pergi = supply
+      ? sw.harga - Math.min(...sesudah.map(b => b.low))
+      : Math.max(...sesudah.map(b => b.high)) - sw.harga;
+    const sebelum = bars.slice(Math.max(0, sw.idx - 10), sw.idx);
+    const rata = sebelum.length
+      ? sebelum.reduce((s,b) => s + body(b), 0) / sebelum.length : 0;
+    if (!rata) return;
+    const kekuatan = pergi / rata;
+    if (kekuatan <= 2) return;
+
+    const atas = asal.high, bawah = asal.low;
     const peristiwa = struktur.find(e =>
-      e.idx > i && e.idx <= i + 20 && e.naik === !turun);
-    const adaFvg = bars.slice(i, Math.min(i+3, bars.length-2)).some((b, k) => {
-      const j = i + k;
-      return turun ? bars[j].low > bars[j+2].high
-                   : bars[j].high < bars[j+2].low;
-    });
-    /* saringan ketat: harus menyebabkan Break atau ada FVG */
-    if (!peristiwa && !adaFvg) continue;
+      e.idx > sw.idx && e.idx <= sw.idx + 25 && e.naik === !supply);
+    const adaFvg = bars.slice(idxAsal, Math.min(idxAsal + 3, bars.length - 2))
+      .some((b, k) => {
+        const j = idxAsal + k;
+        return supply ? bars[j].low > bars[j+2].high
+                      : bars[j].high < bars[j+2].low;
+      });
+    if (!peristiwa && !adaFvg) return;
 
     let sentuh = 0, idxTembus = -1, diDalam = false;
-    for (let j = i + 4; j < bars.length; j++){
+    for (let j = sw.idx + 6; j < bars.length; j++){
       const masuk = bars[j].high >= bawah && bars[j].low <= atas;
       if (masuk && !diDalam) sentuh++;
       diDalam = masuk;
-      /* tembus: close melewati body */
       if (idxTembus < 0 &&
-          ((turun && bars[j].close > atas) ||
-           (!turun && bars[j].close < bawah)))
+          ((supply && bars[j].close > atas) ||
+           (!supply && bars[j].close < bawah)))
         idxTembus = j;
     }
     const tembus = idxTembus >= 0;
     if (!tembus){
-      if (harga >= bawah && harga <= atas) continue;
-      if (turun && bawah <= harga) continue;
-      if (!turun && atas >= harga) continue;
+      if (harga >= bawah && harga <= atas) return;
+      if (supply && bawah <= harga) return;
+      if (!supply && atas >= harga) return;
     }
     const alasan = [];
     let skor = Math.min(kekuatan, 8) / 2;
+    alasan.push("Nempel di " + (supply ? "H" : "L") + " swing mayor");
     alasan.push("Gerakan pergi " + kekuatan.toFixed(1) + "× body rata-rata");
     if (peristiwa){
       skor += 3;
@@ -1031,24 +1038,22 @@ function detectZones(){
     }
     skor -= sentuh * 1.5;
     alasan.push(tembus ? "Sudah tembus, balik jadi " +
-                          (turun ? "Demand" : "Supply")
+                          (supply ? "Demand" : "Supply")
                         : sentuh === 0 ? "Masih segar, belum disentuh"
                                        : "Sudah disentuh " + sentuh + "×");
     kandidat.push({
-      jenis: turun ? "SUPPLY" : "DEMAND",
-      atas, bawah, idxAsal: i, sentuh, skor, alasan,
+      jenis: supply ? "SUPPLY" : "DEMAND",
+      atas, bawah, idxAsal, sentuh, skor, alasan,
       tembus, idxTembus
     });
-  }
+  });
+
   kandidat.sort((a,b) => b.skor - a.skor);
   const terpilih = [];
-  let jumlahTembus = 0;
   kandidat.forEach(z => {
     if (terpilih.length >= 12) return;
-    if (z.tembus && jumlahTembus >= 3) return;
     if (terpilih.some(t => t.jenis === z.jenis &&
         tumpang(t.atas, t.bawah, z.atas, z.bawah))) return;
-    if (z.tembus) jumlahTembus++;
     terpilih.push(z);
   });
   zones = terpilih.sort((a,b) => a.idxAsal - b.idxAsal);
@@ -1208,6 +1213,7 @@ $("settingTimeframe").addEventListener("change", e => gantiTimeframe(e.target.va
 
 $("timeframe").value = timeframe;
 $("settingTimeframe").value = timeframe;
+buatIndikator();
 initChart();
 reload();
 connect().catch(e => setStatus("Koneksi gagal: " + e.message));
