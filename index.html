@@ -208,7 +208,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 3.0.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 3.1.0</div>
   </div>
 </section>
 
@@ -233,7 +233,8 @@ let symbol = "XAUUSD", timeframe = "M5";
 let chart, series, connection = null;
 let bars = [], zones = [], priceLines = [];
 let loading = false, exhausted = false, muatKe = 0;
-let priceSpan = 20, lastStatus = "", modeLive = true;
+let priceSpan = 20, rangeMin = null, rangeMax = null;
+let lastStatus = "", modeLive = true;
 
 const digits = () => symbol === "USDJPY" ? 3 :
                      (symbol === "XAUUSD" || symbol === "BTCUSD") ? 2 : 5;
@@ -251,17 +252,36 @@ function setLive(on){
   $("liveBtn").style.display = on ? "none" : "block";
 }
 
+/* rentang harga manual, cara yang didukung lightweight-charts v4 */
+function setPriceRange(center){
+  rangeMin = center - priceSpan / 2;
+  rangeMax = center + priceSpan / 2;
+  const min = rangeMin, max = rangeMax;
+  series.applyOptions({
+    autoscaleInfoProvider: () => ({
+      priceRange: { minValue: min, maxValue: max },
+      margins: { above: 0, below: 0 }
+    })
+  });
+}
+function defaultSpan(){
+  if (bars.length < 30) return 20;
+  const r = bars.slice(-30);
+  return (Math.max(...r.map(b=>b.high)) - Math.min(...r.map(b=>b.low))) * 1.4 || 20;
+}
+
 function initChart(){
   chart = LightweightCharts.createChart($("chart"), {
     width: $("chart").clientWidth, height: 380,
     layout:{ background:{color:"#172231"}, textColor:"#aab7c8" },
     grid:{ vertLines:{color:"#26364a"}, horzLines:{color:"#26364a"} },
-    rightPriceScale:{ borderColor:"#344459", autoScale:false },
+    rightPriceScale:{ borderColor:"#344459", autoScale:true,
+                      scaleMargins:{ top:0.05, bottom:0.05 } },
     timeScale:{ borderColor:"#344459", timeVisible:true, secondsVisible:false },
     handleScroll:{ mouseWheel:false, pressedMouseMove:true,
                    horzTouchDrag:true, vertTouchDrag:false },
     handleScale:{ mouseWheel:false, pinch:true,
-                  axisPressedMouseMove:{ time:false, price:true } },
+                  axisPressedMouseMove:{ time:false, price:false } },
     crosshair:{ mode:0 }
   });
   series = chart.addCandlestickSeries({
@@ -270,36 +290,32 @@ function initChart(){
     wickUpColor:"#39c99a", wickDownColor:"#e45c68",
     priceFormat:{ type:"price", precision:2, minMove:0.01 }
   });
+
   $("chart").addEventListener("wheel", e => {
     e.preventDefault();
-    priceSpan = Math.min(Math.max(priceSpan * (e.deltaY > 0 ? 1.1 : 0.9), 0.001), 100000);
-    const r = chart.priceScale("right").getVisibleRange();
-    if (r) setPriceRange((r.from + r.to) / 2);
+    priceSpan = Math.min(Math.max(priceSpan * (e.deltaY > 0 ? 1.1 : 0.9), 0.0001), 100000);
+    if (rangeMin !== null) setPriceRange((rangeMin + rangeMax) / 2);
   }, { passive:false });
+
   chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
     if (!r) return;
     if (r.from < 10) loadHistory(true);
     if (r.to < bars.length - 2) setLive(false);
   });
+
   $("liveBtn").addEventListener("click", () => {
     setLive(true);
     series.setMarkers([]);
     chart.timeScale().scrollToRealTime();
-    if (bars.length) setPriceRange(bars[bars.length-1].close);
+    if (bars.length){
+      priceSpan = defaultSpan();
+      setPriceRange(bars[bars.length-1].close);
+    }
     $("chartInfo").textContent = symbol + " · " + timeframe;
   });
+
   window.addEventListener("resize", () =>
     chart.applyOptions({ width:$("chart").clientWidth }));
-}
-
-function setPriceRange(center){
-  chart.priceScale("right").setVisibleRange({
-    from: center - priceSpan/2, to: center + priceSpan/2 });
-}
-function defaultSpan(){
-  if (bars.length < 30) return 20;
-  const r = bars.slice(-30);
-  return (Math.max(...r.map(b=>b.high)) - Math.min(...r.map(b=>b.low))) * 1.4 || 20;
 }
 
 const cacheKey = () => "bars_" + symbol + "_" + timeframe;
@@ -380,11 +396,9 @@ function onTick(bid){
   } else return;
   series.update(last);
 
-  if (modeLive){
-    const r = chart.priceScale("right").getVisibleRange();
-    if (r && (bid > r.to - priceSpan*0.1 || bid < r.from + priceSpan*0.1))
-      setPriceRange(bid);
-  }
+  if (modeLive && rangeMin !== null &&
+      (bid > rangeMax - priceSpan*0.1 || bid < rangeMin + priceSpan*0.1))
+    setPriceRange(bid);
 }
 
 async function connect(){
@@ -416,6 +430,7 @@ async function connect(){
 async function reload(simbolLama){
   const giliran = ++muatKe;
   bars = loadCache(); exhausted = false; zones = [];
+  rangeMin = rangeMax = null;
   priceLines.forEach(l => series.removePriceLine(l));
   priceLines = [];
   series.setData(bars);
@@ -508,7 +523,7 @@ function gambarZona(){
     const warna = z.jenis === "SUPPLY" ? "#e45c68" : "#39c99a";
     [z.atas, z.bawah].forEach(p => priceLines.push(series.createPriceLine({
       price:p, color:warna, lineWidth:1, lineStyle:2,
-      axisLabelVisible:true, title:z.jenis
+      axisLabelVisible:false, title:""
     })));
   });
 }
