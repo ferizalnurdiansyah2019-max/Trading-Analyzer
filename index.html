@@ -27,6 +27,8 @@ select{background:#243448;color:white;border:1px solid #40536a;border-radius:6px
 .chart-wrap{position:relative}
 #chart{width:100%;height:380px}
 #liveBtn{position:absolute;right:52px;bottom:28px;z-index:5;display:none;background:#123b34;color:#39c99a;border:1px solid #1e8067;border-radius:6px;padding:7px 12px;font-size:11px;font-weight:bold}
+#zoomHarga{position:absolute;left:8px;bottom:28px;z-index:5;display:flex;gap:6px}
+#zoomHarga button{background:#243448;color:#e8eef7;border:1px solid #40536a;border-radius:6px;width:38px;height:38px;font-size:18px;font-weight:bold}
 .instrument{display:flex;flex-wrap:wrap;gap:7px}
 .instrument label{background:#243448;border:1px solid #40536a;border-radius:6px;padding:8px;font-size:11px}
 .instrument input{accent-color:#39c99a}
@@ -82,6 +84,10 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
     <div class="chart-wrap">
       <div id="chart"></div>
       <button id="liveBtn">● LIVE</button>
+      <div id="zoomHarga">
+        <button id="zoomIn">+</button>
+        <button id="zoomOut">−</button>
+      </div>
     </div>
     <div class="muted" id="chartInfo"></div>
   </div>
@@ -208,7 +214,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 3.1.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 3.2.0</div>
   </div>
 </section>
 
@@ -252,7 +258,6 @@ function setLive(on){
   $("liveBtn").style.display = on ? "none" : "block";
 }
 
-/* rentang harga manual, cara yang didukung lightweight-charts v4 */
 function setPriceRange(center){
   rangeMin = center - priceSpan / 2;
   rangeMax = center + priceSpan / 2;
@@ -268,6 +273,10 @@ function defaultSpan(){
   if (bars.length < 30) return 20;
   const r = bars.slice(-30);
   return (Math.max(...r.map(b=>b.high)) - Math.min(...r.map(b=>b.low))) * 1.4 || 20;
+}
+function zoomHarga(faktor){
+  priceSpan = Math.min(Math.max(priceSpan * faktor, 0.0001), 100000);
+  if (rangeMin !== null) setPriceRange((rangeMin + rangeMax) / 2);
 }
 
 function initChart(){
@@ -293,9 +302,31 @@ function initChart(){
 
   $("chart").addEventListener("wheel", e => {
     e.preventDefault();
-    priceSpan = Math.min(Math.max(priceSpan * (e.deltaY > 0 ? 1.1 : 0.9), 0.0001), 100000);
-    if (rangeMin !== null) setPriceRange((rangeMin + rangeMax) / 2);
+    zoomHarga(e.deltaY > 0 ? 1.1 : 0.9);
   }, { passive:false });
+
+  $("zoomIn").addEventListener("click", () => zoomHarga(0.8));
+  $("zoomOut").addEventListener("click", () => zoomHarga(1.25));
+
+  let cubitY = null, spanAwal = null;
+  const el = $("chart");
+  el.addEventListener("touchstart", e => {
+    if (e.touches.length === 2){
+      cubitY = Math.abs(e.touches[0].clientY - e.touches[1].clientY);
+      spanAwal = priceSpan;
+    }
+  }, { passive:true });
+  el.addEventListener("touchmove", e => {
+    if (e.touches.length === 2 && cubitY){
+      const y = Math.abs(e.touches[0].clientY - e.touches[1].clientY);
+      const x = Math.abs(e.touches[0].clientX - e.touches[1].clientX);
+      if (y > x && y > 10){
+        priceSpan = Math.min(Math.max(spanAwal * cubitY / y, 0.0001), 100000);
+        if (rangeMin !== null) setPriceRange((rangeMin + rangeMax) / 2);
+      }
+    }
+  }, { passive:true });
+  el.addEventListener("touchend", () => { cubitY = null; });
 
   chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
     if (!r) return;
