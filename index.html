@@ -26,9 +26,7 @@ select{background:#243448;color:white;border:1px solid #40536a;border-radius:6px
 .status{font-size:11px;color:#91a0b3;margin-top:7px}
 .chart-wrap{position:relative}
 #chart{width:100%;height:380px}
-#liveBtn{position:absolute;right:52px;bottom:28px;z-index:5;display:none;
-  background:#123b34;color:#39c99a;border:1px solid #1e8067;border-radius:6px;
-  padding:7px 12px;font-size:11px;font-weight:bold}
+#liveBtn{position:absolute;right:52px;bottom:28px;z-index:5;display:none;background:#123b34;color:#39c99a;border:1px solid #1e8067;border-radius:6px;padding:7px 12px;font-size:11px;font-weight:bold}
 .instrument{display:flex;flex-wrap:wrap;gap:7px}
 .instrument label{background:#243448;border:1px solid #40536a;border-radius:6px;padding:8px;font-size:11px}
 .instrument input{accent-color:#39c99a}
@@ -41,9 +39,7 @@ select{background:#243448;color:white;border:1px solid #40536a;border-radius:6px
 .signal-wait{border-left:4px solid #e5b85c}
 .signal-title{font-weight:bold;margin-bottom:8px}
 .tag{display:inline-block;padding:5px 8px;border-radius:5px;font-size:10px;font-weight:bold}
-.tag-red{background:#54252e;color:#ff9ca5}
 .tag-yellow{background:#4c3d20;color:#f5d17d}
-.tag-green{background:#153d32;color:#69dfb6}
 .tag-blue{background:#203b59;color:#9cc9ff}
 .divider{border-top:1px solid #344459;margin:12px 0}
 .page{display:none}.page.active{display:block}
@@ -122,7 +118,6 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
       <div class="muted" id="trendReason"></div>
     </div>
   </div>
-
   <div class="panel">
     <div class="section-title">ANALISIS MULTI-TIMEFRAME</div>
     <div id="multiTimeframe">
@@ -133,24 +128,18 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
       <div class="row"><span>D1</span><span class="tag tag-yellow">-</span></div>
     </div>
   </div>
-
   <div class="panel">
     <div class="section-title">SUPPLY &amp; DEMAND</div>
     <div id="supplyZones"></div>
     <div id="demandZones"></div>
   </div>
-
   <div class="panel">
     <div class="section-title">MARKET STRUCTURE</div>
     <div class="muted" id="marketStructure">
-      HH · HL · LH · LL<br>
-      BOS · CHoCH<br>
-      RBR · DBD · SNR<br>
-      Order Block · Fair Value Gap<br>
-      Fibonacci · Engulfing · MA24
+      HH · HL · LH · LL<br>BOS · CHoCH<br>RBR · DBD · SNR<br>
+      Order Block · Fair Value Gap<br>Fibonacci · Engulfing · MA24
     </div>
   </div>
-
   <div class="panel">
     <div class="section-title">REKOMENDASI POSISI</div>
     <div id="tradeSignal" class="signal signal-wait">
@@ -235,14 +224,15 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
 
 <script>
 const API = "https://biquote.io";
-const TF = { M1:["1m",60], M5:["5m",300], M15:["15m",900],
-             M30:["30m",1800], H1:["1h",3600], H4:["4h",14400], D1:["1d",86400] };
+const TF = { M1:["1m",60,300], M5:["5m",300,288], M15:["15m",900,192],
+             M30:["30m",1800,192], H1:["1h",3600,168], H4:["4h",14400,180],
+             D1:["1d",86400,500] };
 const $ = id => document.getElementById(id);
 
 let symbol = "XAUUSD", timeframe = "M5";
 let chart, series, connection = null;
 let bars = [], zones = [], priceLines = [];
-let limit = 500, loading = false, exhausted = false;
+let loading = false, exhausted = false, muatKe = 0;
 let priceSpan = 20, lastStatus = "", modeLive = true;
 
 const digits = () => symbol === "USDJPY" ? 3 :
@@ -278,7 +268,7 @@ function initChart(){
     upColor:"#39c99a", downColor:"#e45c68",
     borderUpColor:"#39c99a", borderDownColor:"#e45c68",
     wickUpColor:"#39c99a", wickDownColor:"#e45c68",
-    priceFormat:{ type:"price", precision:digits(), minMove:Math.pow(10,-digits()) }
+    priceFormat:{ type:"price", precision:2, minMove:0.01 }
   });
 
   $("chart").addEventListener("wheel", e => {
@@ -310,6 +300,11 @@ function setPriceRange(center){
   chart.priceScale("right").setVisibleRange({
     from: center - priceSpan/2, to: center + priceSpan/2 });
 }
+function defaultSpan(){
+  if (bars.length < 30) return 20;
+  const r = bars.slice(-30);
+  return (Math.max(...r.map(b=>b.high)) - Math.min(...r.map(b=>b.low))) * 1.4 || 20;
+}
 
 const cacheKey = () => "bars_" + symbol + "_" + timeframe;
 const loadCache = () => { try { return JSON.parse(localStorage.getItem(cacheKey())) || []; } catch(e){ return []; } };
@@ -320,21 +315,29 @@ function mergeBars(incoming){
   bars = [...map.values()].sort((a,b) => a.time - b.time);
 }
 
-async function loadHistory(more){
-  if (loading || (more && exhausted)) return;
+async function loadHistory(more, giliran){
+  if (more && (loading || exhausted || !bars.length)) return;
   loading = true;
+  const sym = symbol, tf = timeframe;
   try {
-    if (more) limit += 500;
-    const res = await fetch(`${API}/api/${symbol}/ohlc?interval=${TF[timeframe][0]}&limit=${limit}`);
+    const [interval, , maks] = TF[tf];
+    let url = `${API}/api/${sym}/ohlc?interval=${interval}&limit=${maks}`;
+    if (more) url += `&to=${encodeURIComponent(new Date(bars[0].time*1000).toISOString())}`;
+
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
+    if (giliran !== undefined && giliran !== muatKe) return;
+    if (sym !== symbol || tf !== timeframe) return;
+
     const got = (data.bars || []).map(b => ({
       time: Math.floor(new Date(b.openTime).getTime()/1000),
       open:+b.open, high:+b.high, low:+b.low, close:+b.close
     })).filter(b => isFinite(b.close));
 
-    const before = bars.length ? bars[0].time : null;
+    const sebelum = bars.length ? bars[0].time : null;
     mergeBars(got);
-    if (more && before !== null && bars[0].time >= before) exhausted = true;
+    if (more && sebelum !== null && bars[0].time >= sebelum) exhausted = true;
 
     series.setData(bars);
     saveCache();
@@ -347,34 +350,38 @@ async function loadHistory(more){
       $("chartInfo").textContent = symbol + " · " + timeframe;
     }
     runAnalysis();
-  } catch(e){ setStatus("Gagal muat candle"); }
-  loading = false;
-}
-
-function defaultSpan(){
-  if (bars.length < 30) return 20;
-  const r = bars.slice(-30);
-  return (Math.max(...r.map(b=>b.high)) - Math.min(...r.map(b=>b.low))) * 1.4 || 20;
+  } catch(e){
+    if (sym === symbol) setStatus("Gagal muat candle: " + e.message);
+  } finally { loading = false; }
 }
 
 function onTick(bid){
-  if (!isFinite(bid) || bid <= 0 || !bars.length) return;
+  if (!isFinite(bid) || bid <= 0) return;
   $("price").textContent = fmt(bid);
   $("lastUpdate").textContent = new Date().toLocaleTimeString("id-ID");
   setStatus("LIVE · BiQuote");
 
   const dur = TF[timeframe][1];
   const t = Math.floor(Date.now()/1000 / dur) * dur;
+
+  if (!bars.length){
+    bars = [{ time:t, open:bid, high:bid, low:bid, close:bid }];
+    series.setData(bars);
+    priceSpan = bid * 0.005;
+    setPriceRange(bid);
+    return;
+  }
+
   let last = bars[bars.length-1];
   if (t > last.time){
     last = { time:t, open:last.close, high:Math.max(last.close,bid),
              low:Math.min(last.close,bid), close:bid };
     bars.push(last); saveCache(); runAnalysis();
-  } else {
+  } else if (t === last.time) {
     last.high = Math.max(last.high, bid);
     last.low  = Math.min(last.low, bid);
     last.close = bid;
-  }
+  } else return;
   series.update(last);
 
   if (modeLive){
@@ -400,16 +407,39 @@ async function connect(){
   });
   await connection.start();
   await connection.invoke("Subscribe", [symbol]);
+  setStatus("Terhubung · menunggu tick");
 }
 
-async function reload(){
-  bars = loadCache(); limit = 500; exhausted = false;
+async function reload(simbolLama){
+  const giliran = ++muatKe;
+  bars = loadCache(); exhausted = false; zones = [];
+  priceLines.forEach(l => series.removePriceLine(l));
+  priceLines = [];
   series.setData(bars);
   series.setMarkers([]);
+
   $("symbolTitle").textContent = symbol;
-  await loadHistory(false);
-  if (connection && connection.state === signalR.HubConnectionState.Connected)
+  $("price").textContent = "-";
+  $("change").textContent = "";
+  $("lastUpdate").textContent = "";
+  $("chartInfo").textContent = symbol + " · " + timeframe;
+  $("supplyZones").innerHTML = "";
+  $("demandZones").innerHTML = "";
+  series.applyOptions({ priceFormat:{ type:"price", precision:digits(),
+                                      minMove:Math.pow(10,-digits()) } });
+  if (bars.length){
+    priceSpan = defaultSpan();
+    setPriceRange(bars[bars.length-1].close);
+    $("price").textContent = fmt(bars[bars.length-1].close);
+  }
+
+  await loadHistory(false, giliran);
+
+  if (connection && connection.state === signalR.HubConnectionState.Connected){
+    if (simbolLama && simbolLama !== symbol)
+      await connection.invoke("Unsubscribe", [simbolLama]);
     await connection.invoke("Subscribe", [symbol]);
+  }
 }
 
 /* ---------- ZONA SMC ---------- */
@@ -422,26 +452,20 @@ function detectZones(){
     const asal = bars[i];
     const rata = bars.slice(i-10, i).reduce((s,b) => s + body(b), 0) / 10;
     if (!rata) continue;
-
     const gerak = bars[i+3].close - asal.close;
-    const kuat = Math.abs(gerak) > rata * 3;
-    if (!kuat) continue;
+    if (Math.abs(gerak) <= rata * 3) continue;
 
     const turun = gerak < 0;
-    // candle asal harus berlawanan arah gerakan
     if (turun && asal.close < asal.open) continue;
     if (!turun && asal.close > asal.open) continue;
 
     const atas = asal.high, bawah = asal.low;
-
-    // FVG di dekat asal
     let fvg = false;
     for (let j = i; j < Math.min(i+3, bars.length-2); j++){
       if (turun && bars[j].low > bars[j+2].high) fvg = true;
       if (!turun && bars[j].high < bars[j+2].low) fvg = true;
     }
 
-    // berapa kali disentuh sesudahnya, dan masih utuh atau sudah tembus
     let sentuh = 0, tembus = false, diDalam = false;
     for (let j = i + 4; j < bars.length; j++){
       const masuk = bars[j].high >= bawah && bars[j].low <= atas;
@@ -454,8 +478,7 @@ function detectZones(){
 
     zones.push({
       jenis: turun ? "SUPPLY" : "DEMAND",
-      atas, bawah, waktuAsal: asal.time, idxAsal: i,
-      sentuh, fvg,
+      atas, bawah, idxAsal: i, sentuh,
       alasan: [
         "Candle asal sebelum harga " + (turun ? "turun" : "naik") + " kuat",
         fvg ? "Ada FVG di dekat area ini" : "Tidak ada FVG di dekat area ini",
@@ -465,7 +488,6 @@ function detectZones(){
     });
   }
 
-  // buang zona yang tumpang tindih, ambil yang paling dekat harga
   const harga = bars[bars.length-1].close;
   const bersih = [];
   zones.sort((a,b) => Math.abs((a.atas+a.bawah)/2 - harga) -
@@ -495,7 +517,6 @@ function gambarZona(){
 function fokusZona(z){
   document.querySelector('[data-page="pageChart"]').click();
   setLive(false);
-
   const idxAkhir = bars.length - 1;
   const harga = bars[idxAkhir].close;
 
@@ -515,7 +536,6 @@ function fokusZona(z){
     shape: z.jenis === "SUPPLY" ? "arrowDown" : "arrowUp",
     text: "asal " + z.jenis
   }]);
-
   $("chartInfo").innerHTML =
     "<b>" + z.jenis + " " + fmt(z.bawah) + " - " + fmt(z.atas) + "</b><br>" +
     z.alasan.join("<br>");
@@ -528,12 +548,8 @@ function renderZones(){
     '<div class="zone-title">' + z.jenis + ' · ' +
     (z.sentuh === 0 ? "Segar" : "Disentuh " + z.sentuh + "×") + '</div>' +
     fmt(z.bawah) + " - " + fmt(z.atas) + "</div>";
-
-  $("supplyZones").innerHTML =
-    zones.filter(z => z.jenis === "SUPPLY").map(buat).join("");
-  $("demandZones").innerHTML =
-    zones.filter(z => z.jenis === "DEMAND").map(buat).join("");
-
+  $("supplyZones").innerHTML = zones.filter(z => z.jenis === "SUPPLY").map(buat).join("");
+  $("demandZones").innerHTML = zones.filter(z => z.jenis === "DEMAND").map(buat).join("");
   document.querySelectorAll("[data-zona]").forEach(el =>
     el.addEventListener("click", () => fokusZona(zones[+el.dataset.zona])));
 }
@@ -545,10 +561,7 @@ function runAnalysis(){
               : recent[9].close < recent[0].close ? "BEARISH" : "SIDEWAYS";
   const last = bars[bars.length-1];
 
-  detectZones();
-  gambarZona();
-  renderZones();
-
+  detectZones(); gambarZona(); renderZones();
   const supply = zones.filter(z => z.jenis === "SUPPLY")[0];
   const demand = zones.filter(z => z.jenis === "DEMAND")[0];
 
@@ -573,14 +586,23 @@ function navigate(pageId, btn){
 document.querySelectorAll("footer button").forEach(b =>
   b.addEventListener("click", () => navigate(b.dataset.page, b)));
 
-$("symbol").addEventListener("change", e => {
-  symbol = e.target.value; $("settingSymbol").value = symbol; reload(); });
-$("settingSymbol").addEventListener("change", e => {
-  symbol = e.target.value; $("symbol").value = symbol; reload(); });
-$("timeframe").addEventListener("change", e => {
-  timeframe = e.target.value; $("settingTimeframe").value = timeframe; reload(); });
-$("settingTimeframe").addEventListener("change", e => {
-  timeframe = e.target.value; $("timeframe").value = timeframe; reload(); });
+function gantiSimbol(baru){
+  const lama = symbol;
+  symbol = baru;
+  $("symbol").value = symbol;
+  $("settingSymbol").value = symbol;
+  reload(lama);
+}
+function gantiTimeframe(baru){
+  timeframe = baru;
+  $("timeframe").value = timeframe;
+  $("settingTimeframe").value = timeframe;
+  reload();
+}
+$("symbol").addEventListener("change", e => gantiSimbol(e.target.value));
+$("settingSymbol").addEventListener("change", e => gantiSimbol(e.target.value));
+$("timeframe").addEventListener("change", e => gantiTimeframe(e.target.value));
+$("settingTimeframe").addEventListener("change", e => gantiTimeframe(e.target.value));
 
 $("timeframe").value = timeframe;
 $("settingTimeframe").value = timeframe;
