@@ -30,6 +30,12 @@ select{background:#243448;color:white;border:1px solid #40536a;border-radius:6px
 #liveBtn{position:absolute;right:52px;bottom:28px;z-index:5;display:none;background:#123b34;color:#39c99a;border:1px solid #1e8067;border-radius:6px;padding:7px 12px;font-size:11px;font-weight:bold}
 #zoomHarga{position:absolute;left:8px;bottom:28px;z-index:5;display:flex;gap:6px}
 #zoomHarga button{background:#243448;color:#e8eef7;border:1px solid #40536a;border-radius:6px;width:38px;height:38px;font-size:18px;font-weight:bold}
+.legenda{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:10px;color:#91a0b3}
+.legenda span{display:flex;align-items:center;gap:5px}
+.kotak-legenda{width:16px;height:10px;border:1px solid #39c99a;background:rgba(57,201,154,.18)}
+.kotak-smc{width:16px;height:10px;border:1px dashed #e45c68;background:rgba(228,92,104,.12)}
+.kotak-lawan{width:16px;height:10px;border:1px dashed #e5b85c;background:rgba(229,184,92,.10)}
+.kotak-tembus{width:16px;height:10px;border:1px dashed #71849b;background:rgba(113,132,155,.12)}
 .instrument{display:flex;flex-wrap:wrap;gap:7px}
 .instrument label{background:#243448;border:1px solid #40536a;border-radius:6px;padding:8px;font-size:11px}
 .instrument input{accent-color:#39c99a}
@@ -91,6 +97,12 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
         <button id="zoomOut">−</button>
       </div>
     </div>
+    <div class="legenda">
+      <span><i class="kotak-legenda"></i>Zona</span>
+      <span><i class="kotak-smc"></i>Zona SMC</span>
+      <span><i class="kotak-lawan"></i>Lawan tren</span>
+      <span><i class="kotak-tembus"></i>Sudah tembus</span>
+    </div>
     <div class="muted" id="chartInfo"></div>
   </div>
 
@@ -99,6 +111,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
     <div class="instrument">
       <label><input type="checkbox" data-inst="smc" checked> Zona SMC</label>
       <label><input type="checkbox" data-inst="lawan" checked> Lawan tren</label>
+      <label><input type="checkbox" data-inst="tembus" checked> Zona tembus</label>
       <label><input type="checkbox" data-inst="bingkai" checked> Bingkai satu area</label>
       <label><input type="checkbox" data-inst="bodyob" checked> Body OB</label>
       <label><input type="checkbox" data-inst="fvgseparuh" checked> FVG separuh</label>
@@ -216,7 +229,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 4.1.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 4.2.0</div>
   </div>
 </section>
 
@@ -251,6 +264,7 @@ const digits = () => symbol === "USDJPY" ? 3 :
                      (symbol === "XAUUSD" || symbol === "BTCUSD") ? 2 : 5;
 const fmt = p => p.toFixed(digits());
 const tumpang = (a1,a2,b1,b2) => a2 <= b1 && a1 >= b2;
+const zonaHidup = () => zones.filter(z => !z.tembus);
 
 function setStatus(s){
   if (s === lastStatus) return;
@@ -427,19 +441,26 @@ function drawOverlay(){
   const labelTerpakai = [];
   const antrianLabel = [];
 
-  function kotak(tMulai, atas, bawah, isi, garis, putus, tebal){
+  function kotak(tMulai, atas, bawah, isi, garis, putus, tebal, tAkhir){
     const y1 = Y(atas), y2 = Y(bawah);
     if (y1 === null || y2 === null) return null;
     if (y2 < 0 || y1 > H - 25) return null;
     let x1 = X(tMulai);
     if (x1 === null || x1 < 0) x1 = 0;
     x1 = Math.min(x1, kanan);
-    if (isi){ ctx.fillStyle = isi; ctx.fillRect(x1, y1, kanan-x1, Math.max(2, y2-y1)); }
+    let x2 = kanan;
+    if (tAkhir){
+      x2 = X(tAkhir);
+      if (x2 === null || x2 < 0) return null;
+      x2 = Math.min(x2, kanan);
+    }
+    if (x2 <= x1) return null;
+    if (isi){ ctx.fillStyle = isi; ctx.fillRect(x1, y1, x2-x1, Math.max(2, y2-y1)); }
     ctx.strokeStyle = garis; ctx.lineWidth = tebal || 1;
     ctx.setLineDash(putus ? [5,4] : []);
-    ctx.strokeRect(x1, y1, kanan-x1, Math.max(2, y2-y1));
+    ctx.strokeRect(x1, y1, x2-x1, Math.max(2, y2-y1));
     ctx.setLineDash([]);
-    return { x1, y1, y2 };
+    return { x1, x2, y1, y2 };
   }
   function label(x, y, teks, warna){
     if (y < -10 || y > H - 25) return;
@@ -493,15 +514,25 @@ function drawOverlay(){
       });
   }
 
+  /* semua zona historis: hidup berwarna, tembus abu-abu */
   if (inst("smc"))
-    zones.slice().sort((a,b) => a.skor - b.skor).forEach(z => {
+    zones.forEach(z => {
+      if (z.tembus && !inst("tembus")){ z._kotak = null; return; }
       const merah = z.jenis === "SUPPLY";
-      const pudar = z.kelas === "C";
-      const isi = merah
-        ? (pudar ? "rgba(228,92,104,0.07)" : "rgba(228,92,104,0.18)")
-        : (pudar ? "rgba(57,201,154,0.07)" : "rgba(57,201,154,0.18)");
-      z._kotak = kotak(bars[z.idxAsal].time, z.atas, z.bawah, isi,
-                      merah ? "#e45c68" : "#39c99a", pudar, pudar ? 1 : 1.5);
+      const lawan = inst("lawan") && trenStruktur !== 0 &&
+        ((merah && trenStruktur > 0) || (!merah && trenStruktur < 0));
+      z._lawan = lawan;
+      let isi, garis, putus;
+      if (z.tembus){
+        isi = "rgba(113,132,155,0.10)"; garis = "#71849b"; putus = true;
+      } else if (lawan){
+        isi = "rgba(229,184,92,0.10)"; garis = "#e5b85c"; putus = true;
+      } else {
+        isi = merah ? "rgba(228,92,104,0.18)" : "rgba(57,201,154,0.18)";
+        garis = merah ? "#e45c68" : "#39c99a"; putus = false;
+      }
+      z._kotak = kotak(bars[z.idxAsal].time, z.atas, z.bawah, isi, garis,
+                       putus, 1.2, z.tembus ? bars[z.idxTembus].time : null);
     });
 
   if (inst("fvgseparuh") || inst("fvgtanpa"))
@@ -519,12 +550,11 @@ function drawOverlay(){
         ctx.beginPath(); ctx.moveTo(r.x1, ym); ctx.lineTo(kanan, ym); ctx.stroke();
         ctx.setLineDash([]);
       }
-      label(r.x1 + 4, r.y1 + 2, "FVG " + f.alasanSingkat,
-            merah ? "#c93a47" : "#1e8067");
+      label(r.x1 + 4, r.y1 + 2, "FVG", merah ? "#c93a47" : "#1e8067");
     });
 
   if (inst("smc") && inst("bodyob"))
-    zones.forEach(z => {
+    zonaHidup().forEach(z => {
       const merah = z.jenis === "SUPPLY";
       const asal = bars[z.idxAsal];
       const ro = kotak(asal.time, Math.max(asal.open, asal.close),
@@ -538,15 +568,23 @@ function drawOverlay(){
     zones.forEach(z => {
       if (!z._kotak) return;
       const merah = z.jenis === "SUPPLY";
-      const gabung = z.gabungan && z.gabungan.length
-        ? " · " + z.gabungan.join("+") : "";
+      let teks, warna;
+      if (z.tembus){
+        teks = "Sudah tembus · balik jadi " +
+               (merah ? "Demand" : "Supply");
+        warna = "#54657a";
+      } else {
+        teks = (merah ? "Supply" : "Area Demand") + " · " +
+               (z._lawan ? "lawan tren" : "searah tren") +
+               " · " + z.sentuh + "×";
+        warna = merah ? "#c93a47" : "#1e8067";
+      }
       label(z._kotak.x1 + 34, merah ? z._kotak.y1 - 19 : z._kotak.y2 + 3,
-            (merah ? "Supply " : "Demand ") + z.kelas + " · " + z.sentuh + "×" + gabung,
-            merah ? "#c93a47" : "#1e8067");
+            teks, warna);
     });
 
-  if (inst("bingkai") && zones.length){
-    const z = zones.slice().sort((a,b) => b.skor - a.skor)[0];
+  if (inst("bingkai") && zonaHidup().length){
+    const z = zonaHidup().slice().sort((a,b) => b.skor - a.skor)[0];
     let atas = z.atas, bawah = z.bawah;
     fvgs.forEach(f => {
       if (tumpang(atas, bawah, f.atas, f.bawah)){
@@ -582,14 +620,12 @@ function drawOverlay(){
     if (y === null || x2 === null || x2 < 0) return;
     if (x1 === null || x1 < 0) x1 = 0;
     x2 = Math.min(x2, kanan);
-    ctx.strokeStyle = c.label === "CHoCH"
-      ? "rgba(180,140,220,0.9)" : "rgba(170,183,200,0.85)";
+    ctx.strokeStyle = "rgba(170,183,200,0.85)";
     ctx.lineWidth = 1;
     ctx.setLineDash([4,3]);
     ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
     ctx.setLineDash([]);
-    label(x2 - 44, c.naik ? y + 3 : y - 20, c.label,
-          c.label === "CHoCH" ? "#7a4a9e" : "#40536a");
+    label(x2 - 44, c.naik ? y + 3 : y - 20, "Break", "#40536a");
   });
 
   if (inst("engulfing"))
@@ -864,7 +900,7 @@ function detectFibo(){
   const levelDi = p => naik ? tinggi - rentang*p : rendah + rentang*p;
   fibo = {
     tMulai: potong[Math.min(iTinggi, iRendah)].time,
-    tinggi, rendah, tengah: (tinggi + rendah) / 2,
+    tinggi, rendah,
     emasAtas: Math.max(levelDi(0.618), levelDi(0.786)),
     emasBawah: Math.min(levelDi(0.618), levelDi(0.786)),
     level: [0, 0.5, 0.618, 0.786, 1].map(p => ({
@@ -874,150 +910,118 @@ function detectFibo(){
   };
 }
 
-/* FVG: sampai 3, masing-masing alasan beda */
 function detectFVG(){
   fvgs = [];
   const semua = [];
   for (let i = 2; i < bars.length; i++){
     const a = bars[i-2], c = bars[i];
     let f = null;
-    if (c.low > a.high) f = { jenis:"DEMAND", atas:c.low, bawah:a.high, time:a.time, idx:i };
-    if (c.high < a.low) f = { jenis:"SUPPLY", atas:a.low, bawah:c.high, time:a.time, idx:i };
+    if (c.low > a.high) f = { jenis:"DEMAND", atas:c.low, bawah:a.high, time:a.time };
+    if (c.high < a.low) f = { jenis:"SUPPLY", atas:a.low, bawah:c.high, time:a.time };
     if (!f) continue;
     let tertutup = false;
     for (let j = i+1; j < bars.length; j++){
       if (f.jenis === "DEMAND" && bars[j].low <= f.bawah) tertutup = true;
       if (f.jenis === "SUPPLY" && bars[j].high >= f.atas) tertutup = true;
     }
-    if (tertutup) continue;
-    f.dalam = f.atas - f.bawah;
-    f.nempelEmas = fibo && tumpang(f.atas, f.bawah, fibo.emasAtas, fibo.emasBawah);
-    f.nempelZona = zones.some(z => z.jenis === f.jenis &&
-                                  tumpang(z.atas, z.bawah, f.atas, f.bawah));
-    semua.push(f);
+    if (!tertutup) semua.push(f);
   }
   const harga = bars[bars.length-1].close;
-  const layak = semua.filter(f =>
-    f.nempelEmas || f.nempelZona || f.dalam > priceSpan * 0.03);
-  const terpilih = [];
-  const ambil = (daftar, alasan) => {
-    const f = daftar.find(x => !terpilih.includes(x));
-    if (f){ f.alasanSingkat = alasan; terpilih.push(f); }
-  };
-  ambil(layak.filter(f => f.nempelEmas && f.nempelZona), "emas+OB");
-  ambil(layak.filter(f => f.nempelEmas), "emas");
-  ambil(layak.slice().sort((a,b) => b.dalam - a.dalam), "paling dalam");
-  ambil(layak.slice().sort((a,b) => b.idx - a.idx), "paling segar");
-  ambil(layak.slice().sort((a,b) =>
-    Math.abs((a.atas+a.bawah)/2 - harga) - Math.abs((b.atas+b.bawah)/2 - harga)),
-    "terdekat");
-  fvgs = terpilih.slice(0, 3);
+  const nempel = f =>
+    zonaHidup().some(z => z.jenis === f.jenis && tumpang(z.atas, z.bawah, f.atas, f.bawah)) ||
+    (fibo && tumpang(f.atas, f.bawah, fibo.emasAtas, fibo.emasBawah));
+  const layak = semua.filter(nempel);
+  layak.forEach(f => {
+    f.skor = 0;
+    if (fibo && tumpang(f.atas, f.bawah, fibo.emasAtas, fibo.emasBawah)) f.skor += 2;
+    f.skor -= Math.abs((f.atas+f.bawah)/2 - harga) / (priceSpan || 1);
+  });
+  const atasHarga = layak.filter(f => f.bawah > harga)
+                         .sort((a,b) => b.skor - a.skor)[0];
+  const bawahHarga = layak.filter(f => f.atas < harga)
+                          .sort((a,b) => b.skor - a.skor)[0];
+  fvgs = [atasHarga, bawahHarga].filter(Boolean);
 }
 
-/* Zona: syarat wajib sedikit, sisanya nilai tambah jadi kelas */
+/* OB di puncak/lembah: semua zona historis, yang tembus tetap dicatat */
 function detectZones(){
   zones = [];
   if (bars.length < 30) return;
   const harga = bars[bars.length-1].close;
   const body = b => Math.abs(b.close - b.open);
   const kandidat = [];
-  const mulai = Math.max(10, bars.length - 150);
-  for (let i = mulai; i < bars.length - 3; i++){
+  for (let i = 10; i < bars.length - 3; i++){
     const asal = bars[i];
     const rata = bars.slice(i-10, i).reduce((s,b) => s + body(b), 0) / 10;
     if (!rata) continue;
     const gerak = bars[i+3].close - asal.close;
     const kekuatan = Math.abs(gerak) / rata;
-    if (kekuatan <= 3) continue;               /* wajib: displacement */
+    if (kekuatan <= 3) continue;
     const turun = gerak < 0;
     if (turun && asal.close < asal.open) continue;
     if (!turun && asal.close > asal.open) continue;
+    /* asal harus di puncak (supply) atau lembah (demand) setempat */
+    const sekitar = bars.slice(Math.max(0,i-5), i+6);
+    if (turun && asal.high < Math.max(...sekitar.map(b=>b.high))) continue;
+    if (!turun && asal.low > Math.min(...sekitar.map(b=>b.low))) continue;
     const atas = asal.high, bawah = asal.low;
-    if (harga >= bawah && harga <= atas) continue;
-    if (turun && bawah <= harga) continue;
-    if (!turun && atas >= harga) continue;
 
-    let sentuh = 0, tembus = false, diDalam = false;
+    let sentuh = 0, idxTembus = -1, diDalam = false;
     for (let j = i + 4; j < bars.length; j++){
       const masuk = bars[j].high >= bawah && bars[j].low <= atas;
       if (masuk && !diDalam) sentuh++;
       diDalam = masuk;
-      if (turun && bars[j].close > atas) tembus = true;
-      if (!turun && bars[j].close < bawah) tembus = true;
+      if (idxTembus < 0 &&
+          ((turun && bars[j].close > atas) ||
+           (!turun && bars[j].close < bawah)))
+        idxTembus = j;
     }
-    if (tembus) continue;                      /* wajib: belum tembus */
-
-    const alasan = ["Displacement " + kekuatan.toFixed(1) + "× body rata-rata"];
-    const kurang = [];
-    let nilai = 0;
-
+    const tembus = idxTembus >= 0;
+    /* zona hidup harus di sisi harga yang benar */
+    if (!tembus){
+      if (harga >= bawah && harga <= atas) continue;
+      if (turun && bawah <= harga) continue;
+      if (!turun && atas >= harga) continue;
+    }
+    const alasan = [];
+    let skor = Math.min(kekuatan, 8) / 2;
+    alasan.push("Gerakan pergi " + kekuatan.toFixed(1) + "× body rata-rata");
     const peristiwa = struktur.find(e =>
       e.idx > i && e.idx <= i + 20 && e.naik === !turun);
-    if (peristiwa){ nilai++; alasan.push("Menyebabkan " + peristiwa.label + " mayor"); }
-    else kurang.push("tidak menyebabkan BOS/CHoCH mayor");
-
+    if (peristiwa){
+      skor += 3;
+      alasan.push("Menyebabkan Break mayor di " + fmt(peristiwa.harga));
+    }
     const adaFvg = bars.slice(i, Math.min(i+3, bars.length-2)).some((b, k) => {
       const j = i + k;
       return turun ? bars[j].low > bars[j+2].high
                    : bars[j].high < bars[j+2].low;
     });
-    if (adaFvg){ nilai++; alasan.push("Ada FVG, tanda ketidakseimbangan"); }
-    else kurang.push("tanpa FVG");
-
-    if (fibo){
-      const tengah = (atas + bawah) / 2;
-      const diDiscount = !turun && tengah < fibo.tengah;
-      const diPremium = turun && tengah > fibo.tengah;
-      if (diDiscount || diPremium){
-        nilai++;
-        alasan.push(turun ? "Di area premium, jual di harga mahal"
-                          : "Di area discount, beli di harga murah");
-      } else kurang.push(turun ? "bukan di premium" : "bukan di discount");
-      if (tumpang(atas, bawah, fibo.emasAtas, fibo.emasBawah)){
-        nilai++; alasan.push("Nempel zona emas Fibo");
-      }
+    if (adaFvg){ skor += 2; alasan.push("Ada FVG di area yang sama"); }
+    if (fibo && tumpang(atas, bawah, fibo.emasAtas, fibo.emasBawah)){
+      skor += 2; alasan.push("Nempel zona emas Fibo");
     }
-
-    const searah = trenStruktur !== 0 &&
-      ((turun && trenStruktur < 0) || (!turun && trenStruktur > 0));
-    if (searah){ nilai++; alasan.push("Searah tren struktur mayor"); }
-    else if (trenStruktur !== 0) kurang.push("lawan tren mayor");
-
-    if (sentuh === 0){ nilai++; alasan.push("Masih segar, belum disentuh"); }
-    else kurang.push("sudah disentuh " + sentuh + "×");
-
-    const kelas = nilai >= 4 ? "A" : nilai >= 2 ? "B" : "C";
-    const skor = nilai * 2 + Math.min(kekuatan, 8) / 2
-               - Math.abs((atas+bawah)/2 - harga) / (priceSpan || 1) * 0.3;
-
+    skor -= sentuh * 1.5;
+    alasan.push(tembus ? "Sudah tembus, balik jadi " +
+                          (turun ? "Demand" : "Supply")
+                        : sentuh === 0 ? "Masih segar, belum disentuh"
+                                       : "Sudah disentuh " + sentuh + "×");
     kandidat.push({
       jenis: turun ? "SUPPLY" : "DEMAND",
-      atas, bawah, idxAsal: i, sentuh, skor, kelas, alasan, kurang,
-      gabungan: []
+      atas, bawah, idxAsal: i, sentuh, skor, alasan,
+      tembus, idxTembus
     });
   }
-  const juaraSupply = kandidat.filter(z => z.jenis === "SUPPLY")
-                              .sort((a,b) => b.skor - a.skor)[0];
-  const juaraDemand = kandidat.filter(z => z.jenis === "DEMAND")
-                              .sort((a,b) => b.skor - a.skor)[0];
-  zones = [juaraSupply, juaraDemand].filter(Boolean);
-}
-
-/* gabungan confluence: sinyal tumpang tindih digabung labelnya */
-function gabungConfluence(){
-  zones.forEach(z => {
-    z.gabungan = [];
-    if (fvgs.some(f => f.jenis === z.jenis &&
-        tumpang(z.atas, z.bawah, f.atas, f.bawah))) z.gabungan.push("FVG");
-    if (fibo && tumpang(z.atas, z.bawah, fibo.emasAtas, fibo.emasBawah))
-      z.gabungan.push("emas");
-    if (pivotPP && pivotPP >= z.bawah && pivotPP <= z.atas)
-      z.gabungan.push("PP");
-    if (srLevels.some(s => s.harga >= z.bawah && s.harga <= z.atas))
-      z.gabungan.push(z.jenis === "SUPPLY" ? "R" : "S");
-    if (engulfings.some(e => e.atas >= z.bawah && e.bawah <= z.atas))
-      z.gabungan.push("engulfing");
+  /* buang yang tumpang tindih, simpan skor tertinggi, maksimal 12 */
+  kandidat.sort((a,b) => b.skor - a.skor);
+  const terpilih = [];
+  kandidat.forEach(z => {
+    if (terpilih.length >= 12) return;
+    if (terpilih.some(t => t.jenis === z.jenis &&
+        tumpang(t.atas, t.bawah, z.atas, z.bawah))) return;
+    terpilih.push(z);
   });
+  zones = terpilih.sort((a,b) => a.idxAsal - b.idxAsal);
 }
 
 function detectSR(){
@@ -1090,101 +1094,59 @@ function fokusZona(z){
     text: "asal " + z.jenis
   }]);
   $("chartInfo").innerHTML =
-    "<b>" + z.jenis + " kelas " + z.kelas + " " + fmt(z.bawah) + " - " + fmt(z.atas) +
-    "</b><br>" + z.alasan.join("<br>") +
-    (z.kurang.length ? "<br>Kurang: " + z.kurang.join(", ") : "");
+    "<b>" + z.jenis + " " + fmt(z.bawah) + " - " + fmt(z.atas) +
+    " · skor " + z.skor.toFixed(1) + "</b><br>" + z.alasan.join("<br>");
   mintaGambar();
 }
 
 function renderZones(){
+  const hidup = zonaHidup();
   const buat = z =>
     '<div class="zone' + (z.jenis === "DEMAND" ? " demand" : "") +
     '" data-zona="' + zones.indexOf(z) + '">' +
-    '<div class="zone-title">' + z.jenis + ' kelas ' + z.kelas +
-    (z.gabungan.length ? ' · gabungan ' + z.gabungan.join("+") : '') +
-    '</div>' + fmt(z.bawah) + " - " + fmt(z.atas) +
-    '<div class="muted">' + z.alasan.join("<br>") +
-    (z.kurang.length ? "<br>Kurang: " + z.kurang.join(", ") : "") +
-    '</div></div>';
-  $("supplyZones").innerHTML = zones.filter(z => z.jenis === "SUPPLY").map(buat).join("");
-  $("demandZones").innerHTML = zones.filter(z => z.jenis === "DEMAND").map(buat).join("");
+    '<div class="zone-title">' + z.jenis + ' · ' + z.sentuh + '× · skor ' +
+    z.skor.toFixed(1) + '</div>' +
+    fmt(z.bawah) + " - " + fmt(z.atas) +
+    '<div class="muted">' + z.alasan.join("<br>") + '</div></div>';
+  $("supplyZones").innerHTML = hidup.filter(z => z.jenis === "SUPPLY").map(buat).join("");
+  $("demandZones").innerHTML = hidup.filter(z => z.jenis === "DEMAND").map(buat).join("");
   document.querySelectorAll("[data-zona]").forEach(el =>
     el.addEventListener("click", () => fokusZona(zones[+el.dataset.zona])));
 }
 
-/* syarat entry: RR minimal 1:1,5, kalau belum, SL/TP tidak dikasih */
-function renderRekomendasi(){
-  const harga = bars[bars.length-1].close;
-  const supply = zones.filter(z => z.jenis === "SUPPLY")[0];
-  const demand = zones.filter(z => z.jenis === "DEMAND")[0];
-  const diDemand = demand && harga >= demand.bawah && harga <= demand.atas;
-  const diSupply = supply && harga >= supply.bawah && harga <= supply.atas;
-  let judul = "WAIT / MENUNGGU", isi = "", level = "";
-
-  const hitung = (z, beli) => {
-    const sl = beli ? z.bawah - priceSpan * 0.02 : z.atas + priceSpan * 0.02;
-    const lawan = beli ? supply : demand;
-    const tp = lawan ? (beli ? lawan.bawah : lawan.atas)
-                     : harga + (beli ? 1 : -1) * priceSpan * 0.5;
-    const risiko = Math.abs(harga - sl);
-    const untung = Math.abs(tp - harga);
-    return { sl, tp, rr: risiko ? untung / risiko : 0 };
-  };
-
-  if (diDemand || diSupply){
-    const beli = !!diDemand;
-    const z = beli ? demand : supply;
-    const h = hitung(z, beli);
-    if (h.rr >= 1.5){
-      judul = (beli ? "BUY" : "SELL") + " · zona kelas " + z.kelas;
-      isi = "Harga di dalam zona dan RR memenuhi syarat.";
-      level = "Entry: " + fmt(harga) + "<br>Stop Loss: " + fmt(h.sl) +
-              "<br>Take Profit: " + fmt(h.tp) +
-              "<br>Risk/Reward: 1:" + h.rr.toFixed(2).replace(".", ",");
-    } else {
-      judul = "BELUM MEMENUHI SYARAT ENTRY";
-      isi = "Harga sudah di zona kelas " + z.kelas +
-            ", tapi risk reward baru 1:" + h.rr.toFixed(2).replace(".", ",") +
-            ", belum mencapai minimal 1:1,5.";
-      level = "Entry: --<br>Stop Loss: --<br>Take Profit: --<br>Risk/Reward: --";
-    }
-  } else {
-    isi = "Harga belum masuk zona mana pun." +
-      (supply ? "<br>Supply kelas " + supply.kelas + ": " +
-                fmt(supply.bawah) + " - " + fmt(supply.atas) : "") +
-      (demand ? "<br>Demand kelas " + demand.kelas + ": " +
-                fmt(demand.bawah) + " - " + fmt(demand.atas) : "") +
-      "<br>Entry lebih awal sebelum zona terjemput itu pilihan masing-masing: " +
-      "keuntungannya tidak ketinggalan momen, kekurangannya floating lebih " +
-      "dalam dan RR tidak worth it.";
-    level = "Entry: --<br>Stop Loss: --<br>Take Profit: --<br>Risk/Reward: --";
-  }
-  $("tradeSignal").innerHTML =
-    '<div class="signal-title">' + judul + '</div>' +
-    '<div class="muted">' + isi + '</div>';
-  $("tradeLevels").innerHTML = level;
-}
-
 function runAnalysis(){
   if (bars.length < 20) return;
+  const last = bars[bars.length-1];
   detectStructure(); detectFibo(); detectZones();
   detectFVG(); detectSR(); detectEngulfing();
-  gabungConfluence();
-  renderZones(); renderRekomendasi(); mintaGambar();
+  renderZones(); mintaGambar();
 
   const trend = trenStruktur > 0 ? "BULLISH"
               : trenStruktur < 0 ? "BEARISH" : "SIDEWAYS";
   const peristiwa = struktur[struktur.length-1];
   $("marketDirection").textContent = trend;
   $("trendReason").textContent = symbol + " · " + timeframe +
-    (peristiwa ? " · " + peristiwa.label + " mayor terakhir di " + fmt(peristiwa.harga) : "");
+    (peristiwa ? " · Break mayor terakhir di " + fmt(peristiwa.harga) : "");
   $("marketStructure").innerHTML =
     "Struktur mayor: " + (trenStruktur > 0 ? "HH · HL (tren naik)"
                   : trenStruktur < 0 ? "LH · LL (tren turun)"
                   : "belum jelas") + "<br>" +
     struktur.slice(-3).map(e =>
-      e.label + " " + (e.naik ? "naik" : "turun") + " di " + fmt(e.harga)
+      "Break " + (e.naik ? "naik" : "turun") + " di " + fmt(e.harga)
     ).join("<br>");
+
+  const hidup = zonaHidup();
+  const supply = hidup.filter(z => z.jenis === "SUPPLY")
+                      .sort((a,b) => a.bawah - b.bawah)[0];
+  const demand = hidup.filter(z => z.jenis === "DEMAND")
+                      .sort((a,b) => b.atas - a.atas)[0];
+  $("tradeSignal").innerHTML =
+    '<div class="signal-title">' +
+    (trend === "BULLISH" ? "Potensi BUY" : trend === "BEARISH" ? "Potensi SELL" : "WAIT / MENUNGGU") +
+    '</div><div class="muted">Harga terakhir: ' + fmt(last.close) +
+    (supply ? '<br>Supply terdekat: ' + fmt(supply.bawah) + " - " + fmt(supply.atas) : "") +
+    (demand ? '<br>Demand terdekat: ' + fmt(demand.bawah) + " - " + fmt(demand.atas) : "") +
+    '</div>';
 }
 
 function navigate(pageId, btn){
