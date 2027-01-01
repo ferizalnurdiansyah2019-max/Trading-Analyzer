@@ -1,0 +1,968 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101a28">
+<title>Trading Analyzer</title>
+
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #101a28;
+  color: #e8eef7;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  background: #172231;
+  padding: 15px;
+  border-bottom: 1px solid #344459;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.header-title {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.subtitle {
+  color: #91a0b3;
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+.creator-watermark {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid #344459;
+  color: #71849b;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+}
+
+.creator-watermark strong {
+  color: #39c99a;
+  font-size: 10px;
+  letter-spacing: 1.2px;
+}
+
+.container {
+  padding: 12px;
+  padding-bottom: 100px;
+}
+
+.panel {
+  background: #172231;
+  border: 1px solid #344459;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: 12px;
+}
+
+select {
+  background: #243448;
+  color: white;
+  border: 1px solid #40536a;
+  border-radius: 6px;
+  padding: 9px;
+}
+
+.price {
+  font-size: 25px;
+  font-weight: bold;
+  margin-top: 12px;
+}
+
+.change {
+  color: #39c99a;
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.muted {
+  color: #91a0b3;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.status {
+  font-size: 11px;
+  color: #91a0b3;
+}
+
+#chart {
+  width: 100%;
+  height: 340px;
+}
+
+.instrument {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.instrument label {
+  background: #243448;
+  border: 1px solid #40536a;
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 11px;
+}
+
+.instrument input {
+  accent-color: #39c99a;
+}
+
+.zone {
+  background: #202f42;
+  border-left: 4px solid #e45c68;
+  border-radius: 7px;
+  padding: 10px;
+  margin-bottom: 9px;
+  font-size: 12px;
+}
+
+.zone.demand {
+  border-left-color: #39c99a;
+}
+
+.zone-title {
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+
+.signal {
+  background: #202f42;
+  border: 1px solid #344459;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 8px;
+}
+
+.signal-buy {
+  border-left: 4px solid #39c99a;
+}
+
+.signal-sell {
+  border-left: 4px solid #e45c68;
+}
+
+.signal-wait {
+  border-left: 4px solid #e5b85c;
+}
+
+.signal-title {
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.tag {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: bold;
+}
+
+.tag-red {
+  background: #54252e;
+  color: #ff9ca5;
+}
+
+.tag-yellow {
+  background: #4c3d20;
+  color: #f5d17d;
+}
+
+.tag-green {
+  background: #153d32;
+  color: #69dfb6;
+}
+
+.tag-blue {
+  background: #203b59;
+  color: #9cc9ff;
+}
+
+.news-event {
+  background: #202f42;
+  border: 1px solid #344459;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.news-event h3 {
+  font-size: 13px;
+  margin: 8px 0;
+}
+
+.news-event p {
+  font-size: 11px;
+  color: #aab7c8;
+  line-height: 1.6;
+  margin: 5px 0;
+}
+
+.news-time {
+  font-size: 11px;
+  color: #91a0b3;
+}
+
+.news-impact {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.divider {
+  border-top: 1px solid #344459;
+  margin: 12px 0;
+}
+
+.action-button {
+  background: #243448;
+  color: #e8eef7;
+  border: 1px solid #40536a;
+  border-radius: 7px;
+  padding: 10px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.action-button:active {
+  background: #31465f;
+}
+
+.page {
+  display: none;
+}
+
+.page.active {
+  display: block;
+}
+
+footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: #0d1520;
+  border-top: 1px solid #344459;
+
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+
+  padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+}
+
+footer button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 54px;
+
+  border-radius: 9px;
+  border: 1px solid #2d3c50;
+  background: #1b2939;
+  color: #91a0b3;
+
+  font-size: 10px;
+  cursor: pointer;
+}
+
+footer button .nav-icon {
+  font-size: 19px;
+  line-height: 20px;
+}
+
+footer button.active {
+  color: #39c99a;
+  background: #123b34;
+  border-color: #1e8067;
+  font-weight: bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- HEADER DAN WATERMARK -->
+
+<header>
+  <div class="header-title">TRADING ANALYZER</div>
+  <div class="subtitle">Live Market Analysis · Forex</div>
+
+  <div class="creator-watermark">
+    CREATED BY <strong>FERIZAL NURDIANSYAH</strong>
+  </div>
+</header>
+
+<div class="container">
+
+<!-- ================= CHART ================= -->
+
+<section id="pageChart" class="page active">
+
+  <div class="panel">
+    <div class="row">
+      <div class="section-title">
+        CHART · <span id="symbolTitle">XAUUSD</span>
+      </div>
+
+      <select id="symbol">
+        <option value="XAUUSD">XAUUSD</option>
+        <option value="EURUSD">EURUSD</option>
+        <option value="GBPUSD">GBPUSD</option>
+        <option value="USDJPY">USDJPY</option>
+      </select>
+
+      <select id="timeframe">
+        <option>M5</option>
+        <option>M15</option>
+        <option>H1</option>
+        <option>H4</option>
+        <option>D1</option>
+      </select>
+    </div>
+
+    <div class="price" id="price">Memuat...</div>
+    <div class="change" id="change">Menunggu data harga</div>
+    <div class="status" id="marketStatus">
+      Data demo · Belum terhubung ke harga live
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">LIVE PRICE CHART</div>
+    <div id="chart"></div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">INSTRUMEN CHART</div>
+
+    <div class="instrument">
+      <label><input type="checkbox" checked> Zona SMC</label>
+      <label><input type="checkbox" checked> Lawan tren</label>
+      <label><input type="checkbox"> Bingkai satu area</label>
+      <label><input type="checkbox" checked> Body OB</label>
+      <label><input type="checkbox" checked> FVG separuh</label>
+      <label><input type="checkbox"> FVG tanpa area</label>
+      <label><input type="checkbox" checked> Zona emas Fibo</label>
+      <label><input type="checkbox"> Engulfing tembus MA24</label>
+      <label><input type="checkbox" checked> Support</label>
+      <label><input type="checkbox" checked> Resistance</label>
+      <label><input type="checkbox"> PP Pivot harian</label>
+      <label><input type="checkbox"> MA24 H1</label>
+      <label><input type="checkbox"> Fibonacci</label>
+    </div>
+
+    <p class="muted">
+      Pengaturan indikator ini masih berupa tampilan.
+      Penggambaran otomatis akan diaktifkan bersama mesin analisis.
+    </p>
+  </div>
+
+</section>
+
+
+<!-- ================= ANALISIS ================= -->
+
+<section id="pageAnalysis" class="page">
+
+  <div class="panel">
+    <div class="row">
+      <div class="section-title">TECHNICAL ANALYSIS</div>
+      <span class="tag tag-blue">MULTI-TIMEFRAME</span>
+    </div>
+
+    <p class="muted">
+      Halaman ini menampilkan hasil pembacaan otomatis market
+      berdasarkan data candle aktual.
+    </p>
+
+    <div class="signal signal-wait">
+      <div class="signal-title">MARKET DIRECTION</div>
+      <div>Menunggu data harga dan mesin analisis.</div>
+      <div class="muted">Trend belum ditentukan.</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">ANALISIS MULTI-TIMEFRAME</div>
+
+    <div class="row">
+      <span>M5</span>
+      <span class="tag tag-yellow">Menunggu data</span>
+    </div>
+    <div class="divider"></div>
+
+    <div class="row">
+      <span>M15</span>
+      <span class="tag tag-yellow">Menunggu data</span>
+    </div>
+    <div class="divider"></div>
+
+    <div class="row">
+      <span>H1</span>
+      <span class="tag tag-yellow">Menunggu data</span>
+    </div>
+    <div class="divider"></div>
+
+    <div class="row">
+      <span>H4</span>
+      <span class="tag tag-yellow">Menunggu data</span>
+    </div>
+    <div class="divider"></div>
+
+    <div class="row">
+      <span>D1</span>
+      <span class="tag tag-yellow">Menunggu data</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">SUPPLY & DEMAND</div>
+
+    <div class="zone">
+      <div class="zone-title">SUPPLY ZONE</div>
+      <div>Area harga: belum tersedia</div>
+      <div class="muted">
+        Zona jual potensial · Menunggu deteksi otomatis.
+      </div>
+    </div>
+
+    <div class="zone demand">
+      <div class="zone-title">DEMAND ZONE</div>
+      <div>Area harga: belum tersedia</div>
+      <div class="muted">
+        Zona beli potensial · Menunggu deteksi otomatis.
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">MARKET STRUCTURE</div>
+    <div class="muted">
+      HH · HL · LH · LL<br>
+      BOS · CHoCH<br>
+      RBR · DBD · SNR<br>
+      Order Block · Fair Value Gap<br>
+      Fibonacci · Engulfing · MA24
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">REKOMENDASI POSISI</div>
+
+    <div class="signal signal-wait">
+      <div class="signal-title">WAIT / MENUNGGU</div>
+      <div class="muted">
+        Belum ada sinyal terkonfirmasi.
+        Sistem akan mencari peluang BUY atau SELL
+        setelah analisis teknikal tersedia.
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="muted">
+      Entry: --<br>
+      Stop Loss: --<br>
+      Take Profit: --<br>
+      Risk/Reward: --<br>
+      Probabilitas: Belum tervalidasi
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ================= NEWS ================= -->
+
+<section id="pageNews" class="page">
+
+  <div class="panel">
+    <div class="row">
+      <div class="section-title">ECONOMIC NEWS</div>
+      <span class="tag tag-blue">NEWS CENTER</span>
+    </div>
+
+    <p class="muted">
+      Kalender ekonomi, prediksi dampak berita, dan perlindungan
+      sinyal trading.
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <div class="section-title">SIGNAL PROTECTION</div>
+      <span class="tag tag-yellow" id="signalStatus">BELUM AKTIF</span>
+    </div>
+
+    <div class="signal signal-wait">
+      <div class="signal-title" id="signalStatusTitle">
+        MENUNGGU KONEKSI NEWS
+      </div>
+
+      <div class="muted" id="signalStatusDescription">
+        Sistem belum menerima kalender ekonomi live.
+        Status perlindungan sinyal belum dapat ditentukan.
+      </div>
+    </div>
+
+    <p class="muted">
+      Jika berita berdampak tinggi mendekat, sistem nantinya
+      dapat menghentikan rekomendasi baru sementara.
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">UPCOMING ECONOMIC NEWS</div>
+
+    <div class="news-event">
+      <div class="news-impact">
+        <span class="news-time">Contoh tampilan kalender</span>
+        <span class="tag tag-red">HIGH IMPACT</span>
+      </div>
+
+      <h3>US Non-Farm Payrolls (NFP)</h3>
+
+      <p>
+        Mata uang terdampak: USD<br>
+        Instrumen yang perlu diperhatikan: XAUUSD, EURUSD, GBPUSD.
+      </p>
+
+      <p>Waktu rilis: menunggu data kalender ekonomi.</p>
+    </div>
+
+    <div class="news-event">
+      <div class="news-impact">
+        <span class="news-time">Contoh tampilan kalender</span>
+        <span class="tag tag-red">HIGH IMPACT</span>
+      </div>
+
+      <h3>US Consumer Price Index (CPI)</h3>
+
+      <p>
+        Mata uang terdampak: USD<br>
+        Potensi volatilitas tinggi pada instrumen terkait USD.
+      </p>
+
+      <p>Waktu rilis: menunggu data kalender ekonomi.</p>
+    </div>
+
+    <div class="news-event">
+      <div class="news-impact">
+        <span class="news-time">Contoh tampilan kalender</span>
+        <span class="tag tag-yellow">MEDIUM IMPACT</span>
+      </div>
+
+      <h3>Central Bank Interest Rate Decision</h3>
+
+      <p>
+        Keputusan suku bunga dapat memengaruhi mata uang
+        dan pergerakan pasar.
+      </p>
+
+      <p>Waktu rilis: menunggu data kalender ekonomi.</p>
+    </div>
+
+    <p class="muted">
+      Data di atas hanya contoh jenis berita, bukan jadwal
+      atau pengumuman aktual.
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">NEWS PREDICTION</div>
+
+    <div class="signal signal-wait">
+      <div class="signal-title">PREDIKSI DAMPAK BERITA</div>
+
+      <div class="muted">
+        Prediksi belum tersedia karena kalender, konsensus,
+        dan data historis berita belum terhubung.
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="muted">
+      Nantinya sistem akan membandingkan:<br>
+      - Data sebelumnya (Previous).<br>
+      - Perkiraan analis (Forecast).<br>
+      - Hasil aktual (Actual).<br>
+      - Reaksi harga setelah berita.<br>
+      - Struktur market sebelum berita.
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">POST NEWS ANALYSIS</div>
+
+    <div class="signal signal-wait">
+      <div class="signal-title">MENUNGGU BERITA DIRILIS</div>
+
+      <div class="muted">
+        Setelah berita dirilis, sistem akan mengevaluasi
+        reaksi harga, volatilitas, dan kemungkinan peluang
+        BUY atau SELL.
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">NEWS TRADING RULES</div>
+
+    <div class="muted">
+      1. Hindari rekomendasi baru menjelang berita berdampak tinggi.<br><br>
+      2. Jangan mengambil posisi hanya berdasarkan prediksi berita.<br><br>
+      3. Tunggu reaksi harga setelah rilis.<br><br>
+      4. Periksa konfirmasi struktur market.<br><br>
+      5. Aktifkan kembali rekomendasi setelah kondisi memenuhi kriteria.
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ================= JURNAL ================= -->
+
+<section id="pageJournal" class="page">
+
+  <div class="panel">
+    <div class="section-title">TRADING JOURNAL</div>
+
+    <p class="muted">
+      Riwayat rekomendasi, hasil analisis, dan catatan trading
+      akan tersimpan di sini.
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">RIWAYAT SINYAL</div>
+
+    <div class="signal signal-wait">
+      <div class="signal-title">BELUM ADA RIWAYAT</div>
+      <div class="muted">
+        Riwayat akan muncul setelah mesin rekomendasi aktif.
+      </div>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ================= PENGATURAN ================= -->
+
+<section id="pageSettings" class="page">
+
+  <div class="panel">
+    <div class="section-title">PENGATURAN APLIKASI</div>
+
+    <div class="row">
+      <span>Instrumen utama</span>
+      <select id="settingSymbol">
+        <option>XAUUSD</option>
+        <option>EURUSD</option>
+        <option>GBPUSD</option>
+        <option>USDJPY</option>
+      </select>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="row">
+      <span>Timeframe utama</span>
+      <select id="settingTimeframe">
+        <option>M5</option>
+        <option>M15</option>
+        <option>H1</option>
+        <option>H4</option>
+        <option>D1</option>
+      </select>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="muted">
+      Pengaturan tambahan untuk sumber harga, indikator,
+      dan notifikasi akan ditambahkan pada tahap integrasi.
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">STATUS KONEKSI</div>
+
+    <div class="muted">
+      Chart: Demo<br>
+      Harga live: Belum terhubung<br>
+      Mesin analisis: Belum aktif<br>
+      Economic News: Belum terhubung<br>
+      Notifikasi: Belum aktif
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">APPLICATION INFORMATION</div>
+
+    <div class="muted">
+      Trading Analyzer<br>
+      Created by: Ferizal Nurdiansyah<br>
+      Version: 1.0.0
+    </div>
+  </div>
+
+</section>
+
+</div>
+
+
+<!-- ================= BOTTOM NAVIGATION ================= -->
+
+<footer>
+
+  <button class="active" data-page="pageChart">
+    <span class="nav-icon">▦</span>
+    Chart
+  </button>
+
+  <button data-page="pageAnalysis">
+    <span class="nav-icon">⌁</span>
+    Analisis
+  </button>
+
+  <button data-page="pageNews">
+    <span class="nav-icon">◷</span>
+    News
+  </button>
+
+  <button data-page="pageJournal">
+    <span class="nav-icon">▤</span>
+    Jurnal
+  </button>
+
+  <button data-page="pageSettings">
+    <span class="nav-icon">⚙</span>
+    Setting
+  </button>
+
+</footer>
+
+
+<script>
+
+// ======================================
+// CHART
+// ======================================
+
+const chartElement = document.getElementById("chart");
+
+const chart = LightweightCharts.createChart(chartElement, {
+  width: chartElement.clientWidth,
+  height: 340,
+
+  layout: {
+    background: { color: "#172231" },
+    textColor: "#aab7c8"
+  },
+
+  grid: {
+    vertLines: { color: "#26364a" },
+    horzLines: { color: "#26364a" }
+  },
+
+  rightPriceScale: {
+    borderColor: "#344459"
+  },
+
+  timeScale: {
+    borderColor: "#344459",
+    timeVisible: true
+  }
+});
+
+const candleSeries = chart.addCandlestickSeries({
+  upColor: "#39c99a",
+  downColor: "#e45c68",
+  borderUpColor: "#39c99a",
+  borderDownColor: "#e45c68",
+  wickUpColor: "#39c99a",
+  wickDownColor: "#e45c68"
+});
+
+
+// DATA DEMO, BUKAN HARGA LIVE
+
+function createDemoCandles() {
+  const candles = [];
+  let value = 3578;
+
+  const now = Math.floor(Date.now() / 1000);
+  const interval = 300;
+
+  for (let i = 100; i >= 0; i--) {
+    const open = value;
+    const movement = (Math.random() - 0.5) * 5;
+    const close = open + movement;
+
+    candles.push({
+      time: now - i * interval,
+      open: open,
+      high: Math.max(open, close) + Math.random() * 2,
+      low: Math.min(open, close) - Math.random() * 2,
+      close: close
+    });
+
+    value = close;
+  }
+
+  return candles;
+}
+
+const demoData = createDemoCandles();
+
+candleSeries.setData(demoData);
+
+candleSeries.createPriceLine({
+  price: 3589.94,
+  color: "#e45c68",
+  lineWidth: 1,
+  lineStyle: 2,
+  axisLabelVisible: true,
+  title: "R"
+});
+
+candleSeries.createPriceLine({
+  price: 3573.97,
+  color: "#39c99a",
+  lineWidth: 1,
+  lineStyle: 2,
+  axisLabelVisible: true,
+  title: "S"
+});
+
+chart.timeScale().fitContent();
+
+document.getElementById("price").textContent =
+  demoData[demoData.length - 1].close.toFixed(2);
+
+
+// ======================================
+// RESPONSIVE CHART
+// ======================================
+
+window.addEventListener("resize", () => {
+  chart.applyOptions({
+    width: chartElement.clientWidth
+  });
+});
+
+
+// ======================================
+// NAVIGATION
+// ======================================
+
+const navButtons = document.querySelectorAll("footer button");
+const pages = document.querySelectorAll(".page");
+
+navButtons.forEach(button => {
+
+  button.addEventListener("click", () => {
+
+    const targetPage = button.dataset.page;
+
+    navButtons.forEach(item => {
+      item.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    pages.forEach(page => {
+      page.classList.remove("active");
+    });
+
+    document.getElementById(targetPage).classList.add("active");
+
+    if (targetPage === "pageChart") {
+      setTimeout(() => {
+        chart.applyOptions({
+          width: chartElement.clientWidth
+        });
+
+        chart.timeScale().fitContent();
+      }, 50);
+    }
+
+  });
+
+});
+
+
+// ======================================
+// PILIH INSTRUMEN
+// ======================================
+
+document.getElementById("symbol").addEventListener("change", event => {
+
+  document.getElementById("symbolTitle").textContent = event.target.value;
+
+  document.getElementById("settingSymbol").value = event.target.value;
+
+});
+
+document.getElementById("settingSymbol").addEventListener("change", event => {
+
+  document.getElementById("symbol").value = event.target.value;
+
+  document.getElementById("symbolTitle").textContent = event.target.value;
+
+});
+
+document.getElementById("timeframe").addEventListener("change", event => {
+
+  document.getElementById("settingTimeframe").value = event.target.value;
+
+});
+
+document.getElementById("settingTimeframe").addEventListener("change", event => {
+
+  document.getElementById("timeframe").value = event.target.value;
+
+});
+
+</script>
+
+</body>
+</html>
