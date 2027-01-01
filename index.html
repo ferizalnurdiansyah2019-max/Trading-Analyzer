@@ -216,7 +216,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 3.8.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 3.9.0</div>
   </div>
 </section>
 
@@ -430,6 +430,7 @@ function drawOverlay(){
   function kotak(tMulai, atas, bawah, isi, garis, putus, tebal){
     const y1 = Y(atas), y2 = Y(bawah);
     if (y1 === null || y2 === null) return null;
+    if (y2 < 0 || y1 > H - 25) return null;      /* di luar layar, jangan digambar */
     let x1 = X(tMulai);
     if (x1 === null || x1 < 0) x1 = 0;
     x1 = Math.min(x1, kanan);
@@ -441,6 +442,7 @@ function drawOverlay(){
     return { x1, y1, y2 };
   }
   function label(x, y, teks, warna){
+    if (y < -10 || y > H - 25) return;
     antrianLabel.push({ x, y, teks, warna });
   }
   function gambarSemuaLabel(){
@@ -476,7 +478,6 @@ function drawOverlay(){
     ctx.fillText(teks, kanan+4, y+3);
   }
 
-  /* lapisan 1: zona emas + level fibo, paling dasar */
   if (fibo){
     if (inst("emas"))
       kotak(fibo.tMulai, fibo.emasAtas, fibo.emasBawah,
@@ -492,7 +493,6 @@ function drawOverlay(){
       });
   }
 
-  /* lapisan 2: zona SMC, yang skornya kalah digambar duluan dan lebih pucat */
   const skorTertinggi = zones.length
     ? Math.max(...zones.map(z => z.skor)) : 0;
   if (inst("smc"))
@@ -500,18 +500,14 @@ function drawOverlay(){
       const merah = z.jenis === "SUPPLY";
       const lawan = inst("lawan") && trenStruktur !== 0 &&
         ((merah && trenStruktur > 0) || (!merah && trenStruktur < 0));
-      const kalah = z.skor < skorTertinggi;
-      const pudar = lawan || kalah;
+      const pudar = lawan || z.skor < skorTertinggi;
       const isi = merah
         ? (pudar ? "rgba(228,92,104,0.07)" : "rgba(228,92,104,0.18)")
         : (pudar ? "rgba(57,201,154,0.07)" : "rgba(57,201,154,0.18)");
-      const r = kotak(bars[z.idxAsal].time, z.atas, z.bawah, isi,
+      z._kotak = kotak(bars[z.idxAsal].time, z.atas, z.bawah, isi,
                       merah ? "#e45c68" : "#39c99a", pudar, pudar ? 1 : 1.5);
-      if (!r) return;
-      z._kotak = r;
     });
 
-  /* lapisan 3: FVG */
   if (inst("fvgseparuh") || inst("fvgtanpa"))
     fvgs.forEach(f => {
       const merah = f.jenis === "SUPPLY";
@@ -530,7 +526,6 @@ function drawOverlay(){
       label(r.x1 + 4, r.y1 + 2, "FVG", merah ? "#c93a47" : "#1e8067");
     });
 
-  /* lapisan 4: body OB, isian paling gelap */
   if (inst("smc") && inst("bodyob"))
     zones.forEach(z => {
       const merah = z.jenis === "SUPPLY";
@@ -542,7 +537,6 @@ function drawOverlay(){
       if (ro) label(ro.x1 + 4, ro.y1 - 19, "OB", merah ? "#c93a47" : "#1e8067");
     });
 
-  /* label zona SMC */
   if (inst("smc"))
     zones.forEach(z => {
       if (!z._kotak) return;
@@ -552,7 +546,6 @@ function drawOverlay(){
             merah ? "#c93a47" : "#1e8067");
     });
 
-  /* lapisan 5: bingkai satu area, garis tepi tebal */
   if (inst("bingkai") && zones.length){
     const z = zones.slice().sort((a,b) => b.skor - a.skor)[0];
     let atas = z.atas, bawah = z.bawah;
@@ -566,13 +559,15 @@ function drawOverlay(){
           null, "rgba(229,184,92,0.9)", false, 2);
   }
 
-  /* MA24 H1 di canvas */
+  /* MA24 H1: nilai dicari untuk tiap candle chart, garisnya nyambung */
   if (inst("ma24") && maData.length){
     ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 2;
     ctx.beginPath();
-    let mulai = false;
-    maData.forEach(p => {
-      const x = X(p.time), y = Y(p.value);
+    let mulai = false, j = 0;
+    bars.forEach(b => {
+      while (j + 1 < maData.length && maData[j+1].time <= b.time) j++;
+      if (maData[j].time > b.time){ mulai = false; return; }
+      const x = X(b.time), y = Y(maData[j].value);
       if (x === null || y === null || x < 0 || x > kanan){ mulai = false; return; }
       if (!mulai){ ctx.moveTo(x, y); mulai = true; }
       else ctx.lineTo(x, y);
@@ -591,13 +586,20 @@ function drawOverlay(){
           c.label === "CHoCH" ? "#7a4a9e" : "#40536a");
   });
 
+  /* engulfing: lingkaran titik di candle-nya, bukan zona */
   if (inst("engulfing"))
     engulfings.forEach(e => {
-      const r = kotak(e.time, e.atas, e.bawah,
-        e.naik ? "rgba(57,201,154,0.28)" : "rgba(228,92,104,0.28)",
-        e.naik ? "#39c99a" : "#e45c68", false, 1.5);
-      if (r) label(r.x1, e.naik ? r.y2 + 3 : r.y1 - 20, "ENGULFING",
-                   e.naik ? "#1e8067" : "#c93a47");
+      const x = X(e.time);
+      const y = Y(e.naik ? e.bawah : e.atas);
+      if (x === null || y === null || x < 0 || x > kanan) return;
+      const cy = e.naik ? y + 12 : y - 12;
+      ctx.beginPath();
+      ctx.arc(x, cy, 7, 0, Math.PI * 2);
+      ctx.fillStyle = e.naik ? "rgba(57,201,154,0.9)" : "rgba(228,92,104,0.9)";
+      ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.fillText("E", x - 3, cy + 3);
     });
 
   srLevels.forEach(s => {
@@ -610,7 +612,6 @@ function drawOverlay(){
   if (inst("pivot") && pivotPP)
     labelSumbu(pivotPP, "#b96f1e", "PP " + fmt(pivotPP));
 
-  /* lapisan terakhir: semua label */
   gambarSemuaLabel();
 }
 
@@ -905,7 +906,9 @@ function detectZones(){
   const harga = bars[bars.length-1].close;
   const body = b => Math.abs(b.close - b.open);
   const kandidat = [];
-  for (let i = 10; i < bars.length - 3; i++){
+  /* kandidat cuma dari 150 candle terakhir di TF ini */
+  const mulai = Math.max(10, bars.length - 150);
+  for (let i = mulai; i < bars.length - 3; i++){
     const asal = bars[i];
     const rata = bars.slice(i-10, i).reduce((s,b) => s + body(b), 0) / 10;
     if (!rata) continue;
@@ -979,7 +982,6 @@ function detectZones(){
       atas, bawah, idxAsal: i, sentuh, skor, alasan
     });
   }
-  /* juara tiap sisi, tumpang tindih tetap ditampilkan dua-duanya */
   const juaraSupply = kandidat.filter(z => z.jenis === "SUPPLY")
                               .sort((a,b) => b.skor - a.skor)[0];
   const juaraDemand = kandidat.filter(z => z.jenis === "DEMAND")
@@ -1034,7 +1036,7 @@ function detectEngulfing(){
     if (naik || turun)
       engulfings.push({ time:b.time, atas:b.high, bawah:b.low, naik });
   }
-  engulfings = engulfings.slice(-2);
+  engulfings = engulfings.slice(-3);
 }
 
 function fokusZona(z){
