@@ -36,9 +36,7 @@ select{background:#243448;color:white;border:1px solid #40536a;border-radius:6px
 .kotak-smc{width:16px;height:10px;border:1px dashed #e45c68;background:rgba(228,92,104,.12)}
 .kotak-lawan{width:16px;height:10px;border:1px dashed #e5b85c;background:rgba(229,184,92,.10)}
 .kotak-tembus{width:16px;height:10px;border:1px dashed #71849b;background:rgba(113,132,155,.12)}
-.instrument{display:flex;flex-wrap:wrap;gap:7px}
-.instrument label{background:#243448;border:1px solid #40536a;border-radius:6px;padding:8px;font-size:11px}
-.instrument input{accent-color:#39c99a}
+.garis-ma{width:16px;height:0;border-top:2px solid #c9a227}
 .zone{background:#202f42;border-left:4px solid #e45c68;border-radius:7px;padding:10px;margin-bottom:9px;font-size:12px;cursor:pointer}
 .zone.demand{border-left-color:#39c99a}
 .zone-title{font-weight:bold;margin-bottom:6px}
@@ -102,28 +100,9 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
       <span><i class="kotak-smc"></i>Zona SMC</span>
       <span><i class="kotak-lawan"></i>Lawan tren</span>
       <span><i class="kotak-tembus"></i>Sudah tembus</span>
+      <span><i class="garis-ma"></i>MA24 H1</span>
     </div>
     <div class="muted" id="chartInfo"></div>
-  </div>
-
-  <div class="panel">
-    <div class="section-title">INSTRUMEN CHART</div>
-    <div class="instrument">
-      <label><input type="checkbox" data-inst="smc"> Zona SMC</label>
-      <label><input type="checkbox" data-inst="lawan"> Lawan tren</label>
-      <label><input type="checkbox" data-inst="tembus"> Zona tembus</label>
-      <label><input type="checkbox" data-inst="bingkai"> Bingkai satu area</label>
-      <label><input type="checkbox" data-inst="bodyob"> Body OB</label>
-      <label><input type="checkbox" data-inst="fvgseparuh"> FVG separuh</label>
-      <label><input type="checkbox" data-inst="fvgtanpa"> FVG tanpa area</label>
-      <label><input type="checkbox" data-inst="emas"> Zona emas Fibo</label>
-      <label><input type="checkbox" data-inst="engulfing"> Engulfing tembus MA24</label>
-      <label><input type="checkbox" data-inst="support"> Support</label>
-      <label><input type="checkbox" data-inst="resistance"> Resistance</label>
-      <label><input type="checkbox" data-inst="pivot"> PP Pivot harian</label>
-      <label><input type="checkbox" data-inst="ma24"> EMA24</label>
-      <label><input type="checkbox" data-inst="fibo"> Fibonacci</label>
-    </div>
   </div>
 </section>
 
@@ -157,8 +136,8 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">MARKET STRUCTURE</div>
     <div class="muted" id="marketStructure">
-      HH · HL · LH · LL<br>BOS · CHoCH<br>RBR · DBD · SNR<br>
-      Order Block · Fair Value Gap<br>Fibonacci · Engulfing · EMA24
+      HH · HL · LH · LL<br>Break<br>RBR · DBD · SNR<br>
+      Order Block · Fair Value Gap<br>Fibonacci · Engulfing · MA24 H1
     </div>
   </div>
   <div class="panel">
@@ -229,7 +208,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 4.3.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 4.4.0</div>
   </div>
 </section>
 
@@ -245,26 +224,26 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
 
 <script>
 const API = "https://biquote.io";
-const TF = { M1:["1m",60,300], M5:["5m",300,288], M15:["15m",900,192],
-             M30:["30m",1800,192], H1:["1h",3600,168], H4:["4h",14400,180],
-             D1:["1d",86400,500] };
+const TF = { M1:["1m",60,1000], M5:["5m",300,1000], M15:["15m",900,1000],
+             M30:["30m",1800,1000], H1:["1h",3600,1000], H4:["4h",14400,1000],
+             D1:["1d",86400,1000] };
 const $ = id => document.getElementById(id);
-const inst = n => document.querySelector('[data-inst="'+n+'"]').checked;
 
-/* preset otomatis per timeframe, meniru isi chart dia */
-const PRESET = {
-  M15: ["smc","lawan","tembus","ma24"]
+/* instrumen otomatis, tidak ada centang manual.
+   Cara kerja tiap instrumen tetap sama seperti sebelumnya,
+   tinggal dinyalakan dari sini kalau dibutuhkan. */
+const INST = {
+  smc:true, lawan:true, tembus:true, ma24:true,
+  support:true, resistance:true,
+  bingkai:false, bodyob:false, fvgseparuh:false, fvgtanpa:false,
+  emas:false, engulfing:false, pivot:false, fibo:false
 };
-function terapkanPreset(){
-  const nyala = PRESET[timeframe] || ["smc","lawan","tembus","ma24"];
-  document.querySelectorAll("[data-inst]").forEach(c =>
-    c.checked = nyala.includes(c.dataset.inst));
-}
+const inst = n => !!INST[n];
 
 let symbol = "XAUUSD", timeframe = "M15";
 let chart, series, connection = null;
 let bars = [], zones = [], fvgs = [], srLevels = [], engulfings = [];
-let struktur = [], trenStruktur = 0, emaData = [];
+let struktur = [], trenStruktur = 0, maData = [], emaData = [];
 let fibo = null, pivotPP = null;
 let loading = false, exhausted = false, muatKe = 0;
 let priceSpan = 20, rangeMin = null, rangeMax = null;
@@ -406,7 +385,7 @@ function initChart(){
   chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
     mintaGambar();
     if (!r) return;
-    if (r.from < 10) loadHistory(true);
+    if (r.from < 30) loadHistory(true);
     if (r.to < bars.length - 2) setLive(false);
   });
 
@@ -421,9 +400,6 @@ function initChart(){
     $("chartInfo").textContent = symbol + " · " + timeframe;
     mintaGambar();
   });
-
-  document.querySelectorAll("[data-inst]").forEach(c =>
-    c.addEventListener("change", mintaGambar));
 
   window.addEventListener("resize", () => {
     chart.applyOptions({ width:$("chart").clientWidth });
@@ -508,6 +484,14 @@ function drawOverlay(){
     ctx.fillStyle = "#fff";
     ctx.fillText(teks, kanan+4, y+3);
   }
+  function hargaSumbu(p, warna){
+    const y = Y(p);
+    if (y === null || y < 0 || y > H-25) return;
+    ctx.fillStyle = warna;
+    ctx.fillRect(kanan+1, y-8, W-kanan-1, 16);
+    ctx.fillStyle = "#fff";
+    ctx.fillText(fmt(p), kanan+4, y+3);
+  }
 
   if (fibo){
     if (inst("emas"))
@@ -577,18 +561,22 @@ function drawOverlay(){
     zones.forEach(z => {
       if (!z._kotak) return;
       const merah = z.jenis === "SUPPLY";
-      let teks, warna;
       if (z.tembus){
-        teks = "Sudah tembus · balik jadi " + (merah ? "Demand" : "Supply");
-        warna = "#54657a";
+        /* label tembus: tulisan kecil saja, tanpa kotak */
+        ctx.fillStyle = "#91a0b3";
+        ctx.font = "10px Arial";
+        const tx = Math.min(z._kotak.x1 + 4, kanan - 42);
+        const ty = merah ? z._kotak.y1 - 4 : z._kotak.y2 + 12;
+        if (ty > 8 && ty < H - 25) ctx.fillText("tembus", tx, ty);
+        ctx.font = "bold 10px Arial";
       } else {
-        teks = (merah ? "Supply" : "Area Demand") + " · " +
-               (z._lawan ? "lawan tren" : "searah tren") +
-               " · " + z.sentuh + "×";
-        warna = merah ? "#c93a47" : "#1e8067";
+        label(z._kotak.x1 + 4, merah ? z._kotak.y1 - 19 : z._kotak.y2 + 3,
+              (merah ? "Supply" : "Area Demand") + " · " +
+              (z._lawan ? "lawan tren" : "searah tren"),
+              merah ? "#c93a47" : "#1e8067");
+        hargaSumbu(z.atas, merah ? "#c93a47" : "#1e8067");
+        hargaSumbu(z.bawah, merah ? "#c93a47" : "#1e8067");
       }
-      label(z._kotak.x1 + 34, merah ? z._kotak.y1 - 19 : z._kotak.y2 + 3,
-            teks, warna);
     });
 
   if (inst("bingkai") && zonaHidup().length){
@@ -604,16 +592,27 @@ function drawOverlay(){
           null, "rgba(229,184,92,0.9)", false, 2);
   }
 
-  /* EMA24 timeframe chart: emas di atas, merah di bawah */
-  if (inst("ma24") && emaData.length){
+  /* MA24 H1, diinterpolasi biar mulus, emas/merah */
+  if (inst("ma24") && maData.length){
+    const candlePerJam = Math.max(1, Math.round(3600 / TF[timeframe][1]));
+    const nilaiDi = i => {
+      const mundur = (bars.length - 1 - i) / candlePerJam;
+      const idx = maData.length - 1 - mundur;
+      const i0 = Math.floor(idx), i1 = Math.ceil(idx);
+      if (i0 < 0 || i1 >= maData.length) return null;
+      if (i0 === i1) return maData[i0].value;
+      return maData[i0].value +
+        (maData[i1].value - maData[i0].value) * (idx - i0);
+    };
     ctx.lineWidth = 2;
     for (let i = 1; i < bars.length; i++){
-      if (emaData[i] === null || emaData[i-1] === null) continue;
-      const x1 = X(bars[i-1].time), y1 = Y(emaData[i-1]);
-      const x2 = X(bars[i].time), y2 = Y(emaData[i]);
+      const v1 = nilaiDi(i-1), v2 = nilaiDi(i);
+      if (v1 === null || v2 === null) continue;
+      const x1 = X(bars[i-1].time), y1 = Y(v1);
+      const x2 = X(bars[i].time), y2 = Y(v2);
       if (x1 === null || x2 === null || y1 === null || y2 === null) continue;
       if (x2 < 0 || x1 > kanan) continue;
-      ctx.strokeStyle = bars[i].close >= emaData[i] ? "#c9a227" : "#e45c68";
+      ctx.strokeStyle = bars[i].close >= v2 ? "#c9a227" : "#e45c68";
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     }
   }
@@ -664,7 +663,7 @@ function drawOverlay(){
 /* ================= DATA ================= */
 const cacheKey = () => "bars_" + symbol + "_" + timeframe;
 const loadCache = () => { try { return JSON.parse(localStorage.getItem(cacheKey())) || []; } catch(e){ return []; } };
-const saveCache = () => { try { localStorage.setItem(cacheKey(), JSON.stringify(bars.slice(-5000))); } catch(e){} };
+const saveCache = () => { try { localStorage.setItem(cacheKey(), JSON.stringify(bars.slice(-8000))); } catch(e){} };
 function mergeBars(incoming){
   const map = new Map(bars.map(b => [b.time, b]));
   incoming.forEach(b => map.set(b.time, b));
@@ -708,7 +707,8 @@ async function loadHistory(more, giliran){
       priceSpan = defaultSpan();
       setPriceRange(bars[bars.length-1].close);
       $("price").textContent = fmt(bars[bars.length-1].close);
-      $("chartInfo").textContent = symbol + " · " + timeframe;
+      $("chartInfo").textContent = symbol + " · " + timeframe +
+        " · " + bars.length + " candle";
     }
     runAnalysis();
   } catch(e){
@@ -717,6 +717,17 @@ async function loadHistory(more, giliran){
 }
 
 async function loadAux(sym){
+  try {
+    const h1 = await ambilBars(sym, "1h", 500);
+    if (sym !== symbol) return;
+    maData = [];
+    for (let i = 23; i < h1.length; i++){
+      let s = 0;
+      for (let j = i-23; j <= i; j++) s += h1[j].close;
+      maData.push({ time: h1[i].time, value: s/24 });
+    }
+    mintaGambar();
+  } catch(e){}
   try {
     const d1 = await ambilBars(sym, "1d", 10);
     if (sym !== symbol || d1.length < 2) return;
@@ -785,10 +796,9 @@ async function connect(){
 
 async function reload(simbolLama){
   const giliran = ++muatKe;
-  terapkanPreset();
   bars = loadCache(); exhausted = false;
   zones = []; fvgs = []; srLevels = []; engulfings = []; struktur = [];
-  trenStruktur = 0; emaData = [];
+  trenStruktur = 0; maData = []; emaData = [];
   fibo = null; pivotPP = null;
   rangeMin = rangeMax = null;
   series.setData(bars);
@@ -950,6 +960,8 @@ function detectFVG(){
   fvgs = [atasHarga, bawahHarga].filter(Boolean);
 }
 
+/* OB: candle berlawanan terakhir sebelum gerakan pergi,
+   zona setinggi body, saringan ketat */
 function detectZones(){
   zones = [];
   if (bars.length < 30) return;
@@ -964,18 +976,37 @@ function detectZones(){
     const kekuatan = Math.abs(gerak) / rata;
     if (kekuatan <= 3) continue;
     const turun = gerak < 0;
+    /* asal harus candle berlawanan: naik sebelum jatuh, turun sebelum naik */
     if (turun && asal.close < asal.open) continue;
     if (!turun && asal.close > asal.open) continue;
+    /* dan candle sesudahnya harus searah gerakan pergi */
+    if (turun && bars[i+1].close > bars[i+1].open) continue;
+    if (!turun && bars[i+1].close < bars[i+1].open) continue;
     const sekitar = bars.slice(Math.max(0,i-5), i+6);
     if (turun && asal.high < Math.max(...sekitar.map(b=>b.high))) continue;
     if (!turun && asal.low > Math.min(...sekitar.map(b=>b.low))) continue;
-    const atas = asal.high, bawah = asal.low;
+
+    /* zona setinggi body */
+    const atas = Math.max(asal.open, asal.close);
+    const bawah = Math.min(asal.open, asal.close);
+    if (atas - bawah < rata * 0.2) continue;
+
+    const peristiwa = struktur.find(e =>
+      e.idx > i && e.idx <= i + 20 && e.naik === !turun);
+    const adaFvg = bars.slice(i, Math.min(i+3, bars.length-2)).some((b, k) => {
+      const j = i + k;
+      return turun ? bars[j].low > bars[j+2].high
+                   : bars[j].high < bars[j+2].low;
+    });
+    /* saringan ketat: harus menyebabkan Break atau ada FVG */
+    if (!peristiwa && !adaFvg) continue;
 
     let sentuh = 0, idxTembus = -1, diDalam = false;
     for (let j = i + 4; j < bars.length; j++){
       const masuk = bars[j].high >= bawah && bars[j].low <= atas;
       if (masuk && !diDalam) sentuh++;
       diDalam = masuk;
+      /* tembus: close melewati body */
       if (idxTembus < 0 &&
           ((turun && bars[j].close > atas) ||
            (!turun && bars[j].close < bawah)))
@@ -990,17 +1021,10 @@ function detectZones(){
     const alasan = [];
     let skor = Math.min(kekuatan, 8) / 2;
     alasan.push("Gerakan pergi " + kekuatan.toFixed(1) + "× body rata-rata");
-    const peristiwa = struktur.find(e =>
-      e.idx > i && e.idx <= i + 20 && e.naik === !turun);
     if (peristiwa){
       skor += 3;
       alasan.push("Menyebabkan Break mayor di " + fmt(peristiwa.harga));
     }
-    const adaFvg = bars.slice(i, Math.min(i+3, bars.length-2)).some((b, k) => {
-      const j = i + k;
-      return turun ? bars[j].low > bars[j+2].high
-                   : bars[j].high < bars[j+2].low;
-    });
     if (adaFvg){ skor += 2; alasan.push("Ada FVG di area yang sama"); }
     if (fibo && tumpang(atas, bawah, fibo.emasAtas, fibo.emasBawah)){
       skor += 2; alasan.push("Nempel zona emas Fibo");
@@ -1018,10 +1042,13 @@ function detectZones(){
   }
   kandidat.sort((a,b) => b.skor - a.skor);
   const terpilih = [];
+  let jumlahTembus = 0;
   kandidat.forEach(z => {
     if (terpilih.length >= 12) return;
+    if (z.tembus && jumlahTembus >= 3) return;
     if (terpilih.some(t => t.jenis === z.jenis &&
         tumpang(t.atas, t.bawah, z.atas, z.bawah))) return;
+    if (z.tembus) jumlahTembus++;
     terpilih.push(z);
   });
   zones = terpilih.sort((a,b) => a.idxAsal - b.idxAsal);
@@ -1031,7 +1058,7 @@ function detectSR(){
   srLevels = [];
   const harga = bars[bars.length-1].close;
   const titik = [];
-  const mulai = Math.max(2, bars.length - 250);
+  const mulai = Math.max(2, bars.length - 500);
   for (let i = mulai; i < bars.length - 2; i++){
     const b = bars[i];
     if (b.high > bars[i-1].high && b.high > bars[i-2].high &&
@@ -1049,10 +1076,10 @@ function detectSR(){
     t.skor -= Math.abs(t.harga - harga) / (priceSpan || 1) * 2;
   });
   const r = titik.filter(t => t.jenis === "R" && t.harga > harga + priceSpan*0.03)
-                 .sort((a,b) => b.skor - a.skor)[0];
+                 .sort((a,b) => b.skor - a.skor).slice(0, 2);
   const s = titik.filter(t => t.jenis === "S" && t.harga < harga - priceSpan*0.03)
-                 .sort((a,b) => b.skor - a.skor)[0];
-  srLevels = [r, s].filter(Boolean);
+                 .sort((a,b) => b.skor - a.skor).slice(0, 1);
+  srLevels = [...r, ...s];
 }
 
 function detectEngulfing(){
