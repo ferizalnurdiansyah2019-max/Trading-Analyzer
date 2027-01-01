@@ -26,6 +26,7 @@ select{background:#243448;color:white;border:1px solid #40536a;border-radius:6px
 .status{font-size:11px;color:#91a0b3;margin-top:7px}
 .chart-wrap{position:relative}
 #chart{width:100%;height:380px}
+#overlay{position:absolute;left:0;top:0;z-index:3;pointer-events:none}
 #liveBtn{position:absolute;right:52px;bottom:28px;z-index:5;display:none;background:#123b34;color:#39c99a;border:1px solid #1e8067;border-radius:6px;padding:7px 12px;font-size:11px;font-weight:bold}
 #zoomHarga{position:absolute;left:8px;bottom:28px;z-index:5;display:flex;gap:6px}
 #zoomHarga button{background:#243448;color:#e8eef7;border:1px solid #40536a;border-radius:6px;width:38px;height:38px;font-size:18px;font-weight:bold}
@@ -83,6 +84,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
     <div class="section-title">LIVE PRICE CHART</div>
     <div class="chart-wrap">
       <div id="chart"></div>
+      <canvas id="overlay"></canvas>
       <button id="liveBtn">● LIVE</button>
       <div id="zoomHarga">
         <button id="zoomIn">+</button>
@@ -95,19 +97,19 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">INSTRUMEN CHART</div>
     <div class="instrument">
-      <label><input type="checkbox" checked> Zona SMC</label>
-      <label><input type="checkbox" checked> Lawan tren</label>
-      <label><input type="checkbox"> Bingkai satu area</label>
-      <label><input type="checkbox" checked> Body OB</label>
-      <label><input type="checkbox" checked> FVG separuh</label>
-      <label><input type="checkbox"> FVG tanpa area</label>
-      <label><input type="checkbox" checked> Zona emas Fibo</label>
-      <label><input type="checkbox"> Engulfing tembus MA24</label>
-      <label><input type="checkbox" checked> Support</label>
-      <label><input type="checkbox" checked> Resistance</label>
-      <label><input type="checkbox"> PP Pivot harian</label>
-      <label><input type="checkbox"> MA24 H1</label>
-      <label><input type="checkbox"> Fibonacci</label>
+      <label><input type="checkbox" data-inst="smc" checked> Zona SMC</label>
+      <label><input type="checkbox" data-inst="lawan" checked> Lawan tren</label>
+      <label><input type="checkbox" data-inst="bingkai"> Bingkai satu area</label>
+      <label><input type="checkbox" data-inst="bodyob" checked> Body OB</label>
+      <label><input type="checkbox" data-inst="fvgseparuh" checked> FVG separuh</label>
+      <label><input type="checkbox" data-inst="fvgtanpa"> FVG tanpa area</label>
+      <label><input type="checkbox" data-inst="emas" checked> Zona emas Fibo</label>
+      <label><input type="checkbox" data-inst="engulfing"> Engulfing tembus MA24</label>
+      <label><input type="checkbox" data-inst="support" checked> Support</label>
+      <label><input type="checkbox" data-inst="resistance" checked> Resistance</label>
+      <label><input type="checkbox" data-inst="pivot"> PP Pivot harian</label>
+      <label><input type="checkbox" data-inst="ma24"> MA24 H1</label>
+      <label><input type="checkbox" data-inst="fibo"> Fibonacci</label>
     </div>
   </div>
 </section>
@@ -214,7 +216,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 3.2.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 3.3.0</div>
   </div>
 </section>
 
@@ -234,13 +236,15 @@ const TF = { M1:["1m",60,300], M5:["5m",300,288], M15:["15m",900,192],
              M30:["30m",1800,192], H1:["1h",3600,168], H4:["4h",14400,180],
              D1:["1d",86400,500] };
 const $ = id => document.getElementById(id);
+const inst = n => document.querySelector('[data-inst="'+n+'"]').checked;
 
 let symbol = "XAUUSD", timeframe = "M5";
-let chart, series, connection = null;
-let bars = [], zones = [], priceLines = [];
+let chart, series, maSeries, connection = null;
+let bars = [], zones = [], fvgs = [], srLevels = [], engulfings = [];
+let fibo = null, pivotPP = null;
 let loading = false, exhausted = false, muatKe = 0;
 let priceSpan = 20, rangeMin = null, rangeMax = null;
-let lastStatus = "", modeLive = true;
+let lastStatus = "", modeLive = true, gambarUlang = false;
 
 const digits = () => symbol === "USDJPY" ? 3 :
                      (symbol === "XAUUSD" || symbol === "BTCUSD") ? 2 : 5;
@@ -257,7 +261,11 @@ function setLive(on){
   modeLive = on;
   $("liveBtn").style.display = on ? "none" : "block";
 }
-
+function mintaGambar(){
+  if (gambarUlang) return;
+  gambarUlang = true;
+  requestAnimationFrame(() => { gambarUlang = false; drawOverlay(); });
+}
 function setPriceRange(center){
   rangeMin = center - priceSpan / 2;
   rangeMax = center + priceSpan / 2;
@@ -268,6 +276,7 @@ function setPriceRange(center){
       margins: { above: 0, below: 0 }
     })
   });
+  mintaGambar();
 }
 function defaultSpan(){
   if (bars.length < 30) return 20;
@@ -299,12 +308,16 @@ function initChart(){
     wickUpColor:"#39c99a", wickDownColor:"#e45c68",
     priceFormat:{ type:"price", precision:2, minMove:0.01 }
   });
+  maSeries = chart.addLineSeries({
+    color:"#c9a227", lineWidth:2, priceLineVisible:false,
+    lastValueVisible:false, crosshairMarkerVisible:false, visible:false,
+    autoscaleInfoProvider: () => null
+  });
 
   $("chart").addEventListener("wheel", e => {
     e.preventDefault();
     zoomHarga(e.deltaY > 0 ? 1.1 : 0.9);
   }, { passive:false });
-
   $("zoomIn").addEventListener("click", () => zoomHarga(0.8));
   $("zoomOut").addEventListener("click", () => zoomHarga(1.25));
 
@@ -329,6 +342,7 @@ function initChart(){
   el.addEventListener("touchend", () => { cubitY = null; });
 
   chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
+    mintaGambar();
     if (!r) return;
     if (r.from < 10) loadHistory(true);
     if (r.to < bars.length - 2) setLive(false);
@@ -343,12 +357,166 @@ function initChart(){
       setPriceRange(bars[bars.length-1].close);
     }
     $("chartInfo").textContent = symbol + " · " + timeframe;
+    mintaGambar();
   });
 
-  window.addEventListener("resize", () =>
-    chart.applyOptions({ width:$("chart").clientWidth }));
+  document.querySelectorAll("[data-inst]").forEach(c =>
+    c.addEventListener("change", () => {
+      maSeries.applyOptions({ visible: inst("ma24") });
+      mintaGambar();
+    }));
+
+  window.addEventListener("resize", () => {
+    chart.applyOptions({ width:$("chart").clientWidth });
+    mintaGambar();
+  });
 }
 
+/* ================= GAMBAR ZONA DI ATAS CHART ================= */
+function drawOverlay(){
+  const cv = $("overlay"), box = $("chart");
+  if (!chart || !bars.length) return;
+  const W = box.clientWidth, H = box.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (cv.width !== W*dpr || cv.height !== H*dpr){
+    cv.width = W*dpr; cv.height = H*dpr;
+    cv.style.width = W+"px"; cv.style.height = H+"px";
+  }
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+  ctx.font = "bold 10px Arial";
+
+  const sumbuKanan = chart.priceScale("right").width() || 60;
+  const kanan = W - sumbuKanan;
+  const Y = p => series.priceToCoordinate(p);
+  const X = t => chart.timeScale().timeToCoordinate(t);
+
+  function kotak(tMulai, atas, bawah, isi, garis, putus, tebal){
+    const y1 = Y(atas), y2 = Y(bawah);
+    if (y1 === null || y2 === null) return null;
+    let x1 = X(tMulai);
+    if (x1 === null) x1 = 0;
+    x1 = Math.max(0, Math.min(x1, kanan));
+    if (isi){ ctx.fillStyle = isi; ctx.fillRect(x1, y1, kanan-x1, Math.max(2, y2-y1)); }
+    ctx.strokeStyle = garis; ctx.lineWidth = tebal || 1;
+    ctx.setLineDash(putus ? [5,4] : []);
+    ctx.strokeRect(x1, y1, kanan-x1, Math.max(2, y2-y1));
+    ctx.setLineDash([]);
+    return { x1, y1, y2 };
+  }
+  function label(x, y, teks, warna){
+    const w = ctx.measureText(teks).width + 12;
+    x = Math.max(2, Math.min(x, kanan - w - 2));
+    y = Math.max(2, Math.min(y, H - 40));
+    ctx.fillStyle = warna;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, 17, 4); else ctx.rect(x, y, w, 17);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.fillText(teks, x+6, y+12);
+  }
+  function garisHarga(p, warna, teks, putus){
+    const y = Y(p);
+    if (y === null || y < 0 || y > H-25) return;
+    ctx.strokeStyle = warna; ctx.lineWidth = 1.5;
+    ctx.setLineDash(putus ? [5,4] : []);
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(kanan,y); ctx.stroke();
+    ctx.setLineDash([]);
+    if (teks) label(kanan - ctx.measureText(teks).width - 16, y-19, teks, warna);
+  }
+
+  const harga = bars[bars.length-1].close;
+  const trenNaik = bars.length > 10 &&
+    bars[bars.length-1].close > bars[bars.length-11].close;
+
+  /* Zona emas Fibo + level Fibonacci (paling bawah lapisannya) */
+  if (fibo){
+    if (inst("emas"))
+      kotak(fibo.tMulai, fibo.emasAtas, fibo.emasBawah,
+            "rgba(229,184,92,0.20)", "rgba(229,184,92,0.7)", false, 1);
+    if (inst("fibo"))
+      fibo.level.forEach(l => {
+        const y = Y(l.harga);
+        if (y === null || y < 0 || y > H-25) return;
+        ctx.strokeStyle = "rgba(170,183,200,0.55)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(kanan,y); ctx.stroke();
+        ctx.fillStyle = "#aab7c8";
+        ctx.fillText(l.nama + " " + fmt(l.harga), 6, y-3);
+      });
+  }
+
+  /* FVG */
+  if (inst("fvgseparuh") || inst("fvgtanpa")){
+    fvgs.forEach(f => {
+      const merah = f.jenis === "SUPPLY";
+      const isi = inst("fvgtanpa") ? null
+        : (merah ? "rgba(228,92,104,0.28)" : "rgba(57,201,154,0.28)");
+      const r = kotak(f.time, f.atas, f.bawah, isi,
+                      merah ? "#e45c68" : "#39c99a", true, 1);
+      if (!r) return;
+      if (inst("fvgseparuh") && !inst("fvgtanpa")){
+        const ym = (r.y1 + r.y2) / 2;
+        ctx.strokeStyle = merah ? "#e45c68" : "#39c99a";
+        ctx.setLineDash([4,4]);
+        ctx.beginPath(); ctx.moveTo(r.x1, ym); ctx.lineTo(kanan, ym); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.fillStyle = merah ? "#ff9aa4" : "#7fe3c3";
+      ctx.fillText("FVG", r.x1 + 5, r.y1 + 12);
+    });
+  }
+
+  /* Zona SMC */
+  if (inst("smc") || inst("bingkai")){
+    const daftar = inst("bingkai") ? zones.slice(0,1) : zones;
+    daftar.forEach(z => {
+      const merah = z.jenis === "SUPPLY";
+      const lawan = inst("lawan") &&
+        ((merah && trenNaik) || (!merah && !trenNaik));
+      const isi = merah
+        ? (lawan ? "rgba(228,92,104,0.10)" : "rgba(228,92,104,0.22)")
+        : (lawan ? "rgba(57,201,154,0.10)" : "rgba(57,201,154,0.22)");
+      const r = kotak(bars[z.idxAsal].time, z.atas, z.bawah, isi,
+                      merah ? "#e45c68" : "#39c99a", lawan,
+                      inst("bingkai") ? 2.5 : 1.5);
+      if (!r) return;
+      if (inst("bodyob")){
+        const asal = bars[z.idxAsal];
+        kotak(asal.time, Math.max(asal.open, asal.close),
+              Math.min(asal.open, asal.close),
+              merah ? "rgba(228,92,104,0.45)" : "rgba(57,201,154,0.45)",
+              merah ? "#e45c68" : "#39c99a", false, 1);
+      }
+      label(r.x1 + 30, r.y1 - 19,
+            (merah ? "Supply SMC" : "Demand SMC") + " · " + z.sentuh + "×",
+            merah ? "#c93a47" : "#1e8067");
+    });
+  }
+
+  /* Engulfing tembus MA24 */
+  if (inst("engulfing"))
+    engulfings.forEach(e => {
+      const r = kotak(e.time, e.atas, e.bawah,
+        e.naik ? "rgba(57,201,154,0.35)" : "rgba(228,92,104,0.35)",
+        e.naik ? "#39c99a" : "#e45c68", false, 1.5);
+      if (r) label(r.x1, e.naik ? r.y2 + 3 : r.y1 - 20, "ENGULFING",
+                   e.naik ? "#1e8067" : "#c93a47");
+    });
+
+  /* Support / Resistance */
+  srLevels.forEach(s => {
+    if (s.jenis === "S" && !inst("support")) return;
+    if (s.jenis === "R" && !inst("resistance")) return;
+    garisHarga(s.harga, s.jenis === "S" ? "#39c99a" : "#e45c68",
+               s.jenis + " " + fmt(s.harga), false);
+  });
+
+  /* PP Pivot harian */
+  if (inst("pivot") && pivotPP)
+    garisHarga(pivotPP, "#e08a2e", "PP " + fmt(pivotPP), false);
+}
+
+/* ================= DATA ================= */
 const cacheKey = () => "bars_" + symbol + "_" + timeframe;
 const loadCache = () => { try { return JSON.parse(localStorage.getItem(cacheKey())) || []; } catch(e){ return []; } };
 const saveCache = () => { try { localStorage.setItem(cacheKey(), JSON.stringify(bars.slice(-5000))); } catch(e){} };
@@ -356,6 +524,15 @@ function mergeBars(incoming){
   const map = new Map(bars.map(b => [b.time, b]));
   incoming.forEach(b => map.set(b.time, b));
   bars = [...map.values()].sort((a,b) => a.time - b.time);
+}
+async function ambilBars(sym, interval, limit){
+  const res = await fetch(`${API}/api/${sym}/ohlc?interval=${interval}&limit=${limit}`);
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const data = await res.json();
+  return (data.bars || []).map(b => ({
+    time: Math.floor(new Date(b.openTime).getTime()/1000),
+    open:+b.open, high:+b.high, low:+b.low, close:+b.close
+  })).filter(b => isFinite(b.close));
 }
 
 async function loadHistory(more, giliran){
@@ -366,22 +543,18 @@ async function loadHistory(more, giliran){
     const [interval, , maks] = TF[tf];
     let url = `${API}/api/${sym}/ohlc?interval=${interval}&limit=${maks}`;
     if (more) url += `&to=${encodeURIComponent(new Date(bars[0].time*1000).toISOString())}`;
-
     const res = await fetch(url);
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
     if (giliran !== undefined && giliran !== muatKe) return;
     if (sym !== symbol || tf !== timeframe) return;
-
     const got = (data.bars || []).map(b => ({
       time: Math.floor(new Date(b.openTime).getTime()/1000),
       open:+b.open, high:+b.high, low:+b.low, close:+b.close
     })).filter(b => isFinite(b.close));
-
     const sebelum = bars.length ? bars[0].time : null;
     mergeBars(got);
     if (more && sebelum !== null && bars[0].time >= sebelum) exhausted = true;
-
     series.setData(bars);
     saveCache();
     if (!more && bars.length){
@@ -398,15 +571,36 @@ async function loadHistory(more, giliran){
   } finally { loading = false; }
 }
 
+/* MA24 dari H1 + PP dari harian kemarin */
+async function loadAux(sym){
+  try {
+    const h1 = await ambilBars(sym, "1h", 168);
+    if (sym !== symbol) return;
+    const ma = [];
+    for (let i = 23; i < h1.length; i++){
+      let s = 0;
+      for (let j = i-23; j <= i; j++) s += h1[j].close;
+      ma.push({ time: h1[i].time, value: s/24 });
+    }
+    maSeries.setData(ma);
+    maSeries.applyOptions({ visible: inst("ma24") });
+  } catch(e){}
+  try {
+    const d1 = await ambilBars(sym, "1d", 10);
+    if (sym !== symbol || d1.length < 2) return;
+    const kemarin = d1[d1.length-2];
+    pivotPP = (kemarin.high + kemarin.low + kemarin.close) / 3;
+    mintaGambar();
+  } catch(e){}
+}
+
 function onTick(bid){
   if (!isFinite(bid) || bid <= 0) return;
   $("price").textContent = fmt(bid);
   $("lastUpdate").textContent = new Date().toLocaleTimeString("id-ID");
   setStatus("LIVE · BiQuote");
-
   const dur = TF[timeframe][1];
   const t = Math.floor(Date.now()/1000 / dur) * dur;
-
   if (!bars.length){
     bars = [{ time:t, open:bid, high:bid, low:bid, close:bid }];
     series.setData(bars);
@@ -414,7 +608,6 @@ function onTick(bid){
     setPriceRange(bid);
     return;
   }
-
   let last = bars[bars.length-1];
   if (t > last.time){
     last = { time:t, open:last.close, high:Math.max(last.close,bid),
@@ -426,10 +619,10 @@ function onTick(bid){
     last.close = bid;
   } else return;
   series.update(last);
-
   if (modeLive && rangeMin !== null &&
       (bid > rangeMax - priceSpan*0.1 || bid < rangeMin + priceSpan*0.1))
     setPriceRange(bid);
+  else mintaGambar();
 }
 
 async function connect(){
@@ -460,13 +653,13 @@ async function connect(){
 
 async function reload(simbolLama){
   const giliran = ++muatKe;
-  bars = loadCache(); exhausted = false; zones = [];
+  bars = loadCache(); exhausted = false;
+  zones = []; fvgs = []; srLevels = []; engulfings = [];
+  fibo = null; pivotPP = null;
   rangeMin = rangeMax = null;
-  priceLines.forEach(l => series.removePriceLine(l));
-  priceLines = [];
   series.setData(bars);
   series.setMarkers([]);
-
+  maSeries.setData([]);
   $("symbolTitle").textContent = symbol;
   $("price").textContent = "-";
   $("change").textContent = "";
@@ -481,9 +674,8 @@ async function reload(simbolLama){
     setPriceRange(bars[bars.length-1].close);
     $("price").textContent = fmt(bars[bars.length-1].close);
   }
-
+  loadAux(symbol);
   await loadHistory(false, giliran);
-
   if (connection && connection.state === signalR.HubConnectionState.Connected){
     if (simbolLama && simbolLama !== symbol)
       await connection.invoke("Unsubscribe", [simbolLama]);
@@ -491,10 +683,10 @@ async function reload(simbolLama){
   }
 }
 
-/* ---------- ZONA SMC ---------- */
+/* ================= DETEKSI ZONA ================= */
 function detectZones(){
   zones = [];
-  if (bars.length < 30) return zones;
+  if (bars.length < 30) return;
   const body = b => Math.abs(b.close - b.open);
   for (let i = 10; i < bars.length - 3; i++){
     const asal = bars[i];
@@ -505,12 +697,11 @@ function detectZones(){
     const turun = gerak < 0;
     if (turun && asal.close < asal.open) continue;
     if (!turun && asal.close > asal.open) continue;
-
     const atas = asal.high, bawah = asal.low;
-    let fvg = false;
+    let adaFvg = false;
     for (let j = i; j < Math.min(i+3, bars.length-2); j++){
-      if (turun && bars[j].low > bars[j+2].high) fvg = true;
-      if (!turun && bars[j].high < bars[j+2].low) fvg = true;
+      if (turun && bars[j].low > bars[j+2].high) adaFvg = true;
+      if (!turun && bars[j].high < bars[j+2].low) adaFvg = true;
     }
     let sentuh = 0, tembus = false, diDalam = false;
     for (let j = i + 4; j < bars.length; j++){
@@ -521,13 +712,12 @@ function detectZones(){
       if (!turun && bars[j].close < bawah) tembus = true;
     }
     if (tembus) continue;
-
     zones.push({
       jenis: turun ? "SUPPLY" : "DEMAND",
       atas, bawah, idxAsal: i, sentuh,
       alasan: [
         "Candle asal sebelum harga " + (turun ? "turun" : "naik") + " kuat",
-        fvg ? "Ada FVG di dekat area ini" : "Tidak ada FVG di dekat area ini",
+        adaFvg ? "Ada FVG di dekat area ini" : "Tidak ada FVG di dekat area ini",
         sentuh === 0 ? "Masih segar, belum pernah disentuh"
                      : "Sudah disentuh " + sentuh + "×"
       ]
@@ -541,22 +731,104 @@ function detectZones(){
     if (bersih.some(x => x.jenis === z.jenis &&
         z.bawah <= x.atas && z.atas >= x.bawah)) continue;
     bersih.push(z);
-    if (bersih.length >= 12) break;
+    if (bersih.length >= 8) break;
   }
   zones = bersih;
-  return zones;
 }
 
-function gambarZona(){
-  priceLines.forEach(l => series.removePriceLine(l));
-  priceLines = [];
-  zones.forEach(z => {
-    const warna = z.jenis === "SUPPLY" ? "#e45c68" : "#39c99a";
-    [z.atas, z.bawah].forEach(p => priceLines.push(series.createPriceLine({
-      price:p, color:warna, lineWidth:1, lineStyle:2,
-      axisLabelVisible:false, title:""
-    })));
+function detectFVG(){
+  fvgs = [];
+  for (let i = 2; i < bars.length; i++){
+    const a = bars[i-2], c = bars[i];
+    let f = null;
+    if (c.low > a.high) f = { jenis:"DEMAND", atas:c.low, bawah:a.high, time:a.time };
+    if (c.high < a.low) f = { jenis:"SUPPLY", atas:a.low, bawah:c.high, time:a.time };
+    if (!f) continue;
+    let tertutup = false;
+    for (let j = i+1; j < bars.length; j++){
+      if (f.jenis === "DEMAND" && bars[j].low <= f.bawah) tertutup = true;
+      if (f.jenis === "SUPPLY" && bars[j].high >= f.atas) tertutup = true;
+    }
+    if (!tertutup) fvgs.push(f);
+  }
+  const harga = bars[bars.length-1].close;
+  fvgs.sort((a,b) => Math.abs((a.atas+a.bawah)/2 - harga) -
+                     Math.abs((b.atas+b.bawah)/2 - harga));
+  fvgs = fvgs.slice(0, 4);
+}
+
+function detectSR(){
+  srLevels = [];
+  const harga = bars[bars.length-1].close;
+  const titik = [];
+  const mulai = Math.max(2, bars.length - 200);
+  for (let i = mulai; i < bars.length - 2; i++){
+    const b = bars[i];
+    if (b.high > bars[i-1].high && b.high > bars[i-2].high &&
+        b.high > bars[i+1].high && b.high > bars[i+2].high)
+      titik.push({ harga:b.high, jenis:"R" });
+    if (b.low < bars[i-1].low && b.low < bars[i-2].low &&
+        b.low < bars[i+1].low && b.low < bars[i+2].low)
+      titik.push({ harga:b.low, jenis:"S" });
+  }
+  const toleransi = priceSpan * 0.03;
+  titik.sort((a,b) => Math.abs(a.harga-harga) - Math.abs(b.harga-harga));
+  for (const t of titik){
+    if (t.jenis === "R" && t.harga <= harga) continue;
+    if (t.jenis === "S" && t.harga >= harga) continue;
+    if (srLevels.some(s => Math.abs(s.harga - t.harga) < toleransi)) continue;
+    srLevels.push(t);
+    if (srLevels.filter(s=>s.jenis==="R").length >= 3 &&
+        srLevels.filter(s=>s.jenis==="S").length >= 3) break;
+  }
+  srLevels = srLevels.slice(0, 6);
+}
+
+function detectFibo(){
+  fibo = null;
+  if (bars.length < 40) return;
+  const potong = bars.slice(-120);
+  let iTinggi = 0, iRendah = 0;
+  potong.forEach((b,i) => {
+    if (b.high > potong[iTinggi].high) iTinggi = i;
+    if (b.low < potong[iRendah].low) iRendah = i;
   });
+  const tinggi = potong[iTinggi].high, rendah = potong[iRendah].low;
+  const rentang = tinggi - rendah;
+  if (!rentang) return;
+  const naik = iTinggi > iRendah;
+  const levelDi = p => naik ? tinggi - rentang*p : rendah + rentang*p;
+  fibo = {
+    tMulai: potong[Math.min(iTinggi, iRendah)].time,
+    emasAtas: Math.max(levelDi(0.618), levelDi(0.786)),
+    emasBawah: Math.min(levelDi(0.618), levelDi(0.786)),
+    level: [0, 0.5, 0.618, 0.786, 1].map(p => ({
+      nama: (p*100).toFixed(p === 0.618 || p === 0.786 ? 1 : 0).replace(".",",") + "%",
+      harga: levelDi(p)
+    }))
+  };
+}
+
+function detectEngulfing(){
+  engulfings = [];
+  if (bars.length < 30) return;
+  const ma = i => {
+    let s = 0;
+    for (let j = i-23; j <= i; j++) s += bars[j].close;
+    return s/24;
+  };
+  for (let i = Math.max(24, bars.length-100); i < bars.length; i++){
+    const p = bars[i-1], b = bars[i], m = ma(i);
+    const naik = p.close < p.open && b.close > b.open &&
+                 b.close >= p.open && b.open <= p.close &&
+                 p.close < m && b.close > m;
+    const turun = p.close > p.open && b.close < b.open &&
+                  b.close <= p.open && b.open >= p.close &&
+                  p.close > m && b.close < m;
+    if (naik || turun)
+      engulfings.push({ time:b.time, atas:b.high, bawah:b.low, naik });
+  }
+  engulfings = engulfings.slice(-3);
 }
 
 function fokusZona(z){
@@ -581,6 +853,7 @@ function fokusZona(z){
   $("chartInfo").innerHTML =
     "<b>" + z.jenis + " " + fmt(z.bawah) + " - " + fmt(z.atas) + "</b><br>" +
     z.alasan.join("<br>");
+  mintaGambar();
 }
 
 function renderZones(){
@@ -602,7 +875,8 @@ function runAnalysis(){
   const trend = recent[9].close > recent[0].close ? "BULLISH"
               : recent[9].close < recent[0].close ? "BEARISH" : "SIDEWAYS";
   const last = bars[bars.length-1];
-  detectZones(); gambarZona(); renderZones();
+  detectZones(); detectFVG(); detectSR(); detectFibo(); detectEngulfing();
+  renderZones(); mintaGambar();
   const supply = zones.filter(z => z.jenis === "SUPPLY")[0];
   const demand = zones.filter(z => z.jenis === "DEMAND")[0];
   $("marketDirection").textContent = trend;
@@ -621,7 +895,10 @@ function navigate(pageId, btn){
   document.querySelectorAll("footer button").forEach(b => b.classList.remove("active"));
   $(pageId).classList.add("active");
   btn.classList.add("active");
-  if (pageId === "pageChart") chart.applyOptions({ width:$("chart").clientWidth });
+  if (pageId === "pageChart"){
+    chart.applyOptions({ width:$("chart").clientWidth });
+    mintaGambar();
+  }
 }
 document.querySelectorAll("footer button").forEach(b =>
   b.addEventListener("click", () => navigate(b.dataset.page, b)));
