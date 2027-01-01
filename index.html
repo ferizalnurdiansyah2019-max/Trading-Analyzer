@@ -216,7 +216,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 3.9.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 4.0.0</div>
   </div>
 </section>
 
@@ -407,7 +407,7 @@ function initChart(){
   });
 }
 
-/* ================= GAMBAR ZONA, URUTAN LAPISAN ================= */
+/* ================= GAMBAR, URUTAN LAPISAN ================= */
 function drawOverlay(){
   const cv = $("overlay"), box = $("chart");
   if (!chart || !bars.length) return;
@@ -430,7 +430,7 @@ function drawOverlay(){
   function kotak(tMulai, atas, bawah, isi, garis, putus, tebal){
     const y1 = Y(atas), y2 = Y(bawah);
     if (y1 === null || y2 === null) return null;
-    if (y2 < 0 || y1 > H - 25) return null;      /* di luar layar, jangan digambar */
+    if (y2 < 0 || y1 > H - 25) return null;
     let x1 = X(tMulai);
     if (x1 === null || x1 < 0) x1 = 0;
     x1 = Math.min(x1, kanan);
@@ -559,15 +559,17 @@ function drawOverlay(){
           null, "rgba(229,184,92,0.9)", false, 2);
   }
 
-  /* MA24 H1: nilai dicari untuk tiap candle chart, garisnya nyambung */
+  /* MA24 H1 dari urutan belakang */
   if (inst("ma24") && maData.length){
+    const candlePerJam = Math.max(1, Math.round(3600 / TF[timeframe][1]));
     ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 2;
     ctx.beginPath();
-    let mulai = false, j = 0;
-    bars.forEach(b => {
-      while (j + 1 < maData.length && maData[j+1].time <= b.time) j++;
-      if (maData[j].time > b.time){ mulai = false; return; }
-      const x = X(b.time), y = Y(maData[j].value);
+    let mulai = false;
+    bars.forEach((b, i) => {
+      const mundurJam = Math.floor((bars.length - 1 - i) / candlePerJam);
+      const idx = maData.length - 1 - mundurJam;
+      if (idx < 0){ mulai = false; return; }
+      const x = X(b.time), y = Y(maData[idx].value);
       if (x === null || y === null || x < 0 || x > kanan){ mulai = false; return; }
       if (!mulai){ ctx.moveTo(x, y); mulai = true; }
       else ctx.lineTo(x, y);
@@ -575,18 +577,24 @@ function drawOverlay(){
     ctx.stroke();
   }
 
+  /* BOS/CHoCH: garis tipis dari swing asal sampai titik patah */
   struktur.slice(-2).forEach(c => {
-    const x = X(c.time), y = Y(c.harga);
-    if (x === null || y === null || x < 0 || x > kanan) return;
-    ctx.strokeStyle = "rgba(170,183,200,0.8)"; ctx.lineWidth = 1;
-    ctx.setLineDash([3,3]);
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(Math.min(kanan, x+70), y); ctx.stroke();
+    const y = Y(c.harga);
+    let x2 = X(c.time);
+    let x1 = X(c.swingTime);
+    if (y === null || x2 === null || x2 < 0) return;
+    if (x1 === null || x1 < 0) x1 = 0;
+    x2 = Math.min(x2, kanan);
+    ctx.strokeStyle = c.label === "CHoCH"
+      ? "rgba(180,140,220,0.9)" : "rgba(170,183,200,0.85)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4,3]);
+    ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
     ctx.setLineDash([]);
-    label(x + 4, c.naik ? y + 3 : y - 20, c.label,
+    label(x2 - 44, c.naik ? y + 3 : y - 20, c.label,
           c.label === "CHoCH" ? "#7a4a9e" : "#40536a");
   });
 
-  /* engulfing: lingkaran titik di candle-nya, bukan zona */
   if (inst("engulfing"))
     engulfings.forEach(e => {
       const x = X(e.time);
@@ -801,8 +809,8 @@ function detectStructure(){
       if (bars[j].high > b.high) tertinggi = false;
       if (bars[j].low < b.low) terendah = false;
     }
-    if (tertinggi) swings.push({ idx:i, konfirmasi:i+5, jenis:"H", harga:b.high });
-    if (terendah) swings.push({ idx:i, konfirmasi:i+5, jenis:"L", harga:b.low });
+    if (tertinggi) swings.push({ idx:i, konfirmasi:i+5, jenis:"H", harga:b.high, time:b.time });
+    if (terendah) swings.push({ idx:i, konfirmasi:i+5, jenis:"L", harga:b.low, time:b.time });
   }
   let tren = 0;
   let swingHigh = null, swingLow = null;
@@ -825,13 +833,15 @@ function detectStructure(){
     const b = bars[i];
     if (Math.abs(b.close - b.open) <= A * 0.4) continue;
     if (swingHigh && !swingHigh.tembus && b.close > swingHigh.harga + A * 0.1){
-      struktur.push({ idx:i, time:b.time, harga:swingHigh.harga, naik:true,
+      struktur.push({ idx:i, time:b.time, swingTime:swingHigh.time,
+                      harga:swingHigh.harga, naik:true,
                       label: tren === -1 ? "CHoCH" : "BOS" });
       swingHigh.tembus = true;
       tren = 1;
     }
     if (swingLow && !swingLow.tembus && b.close < swingLow.harga - A * 0.1){
-      struktur.push({ idx:i, time:b.time, harga:swingLow.harga, naik:false,
+      struktur.push({ idx:i, time:b.time, swingTime:swingLow.time,
+                      harga:swingLow.harga, naik:false,
                       label: tren === 1 ? "CHoCH" : "BOS" });
       swingLow.tembus = true;
       tren = -1;
@@ -906,7 +916,6 @@ function detectZones(){
   const harga = bars[bars.length-1].close;
   const body = b => Math.abs(b.close - b.open);
   const kandidat = [];
-  /* kandidat cuma dari 150 candle terakhir di TF ini */
   const mulai = Math.max(10, bars.length - 150);
   for (let i = mulai; i < bars.length - 3; i++){
     const asal = bars[i];
