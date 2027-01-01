@@ -109,19 +109,19 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">INSTRUMEN CHART</div>
     <div class="instrument">
-      <label><input type="checkbox" data-inst="smc" checked> Zona SMC</label>
-      <label><input type="checkbox" data-inst="lawan" checked> Lawan tren</label>
-      <label><input type="checkbox" data-inst="tembus" checked> Zona tembus</label>
-      <label><input type="checkbox" data-inst="bingkai" checked> Bingkai satu area</label>
-      <label><input type="checkbox" data-inst="bodyob" checked> Body OB</label>
-      <label><input type="checkbox" data-inst="fvgseparuh" checked> FVG separuh</label>
+      <label><input type="checkbox" data-inst="smc"> Zona SMC</label>
+      <label><input type="checkbox" data-inst="lawan"> Lawan tren</label>
+      <label><input type="checkbox" data-inst="tembus"> Zona tembus</label>
+      <label><input type="checkbox" data-inst="bingkai"> Bingkai satu area</label>
+      <label><input type="checkbox" data-inst="bodyob"> Body OB</label>
+      <label><input type="checkbox" data-inst="fvgseparuh"> FVG separuh</label>
       <label><input type="checkbox" data-inst="fvgtanpa"> FVG tanpa area</label>
-      <label><input type="checkbox" data-inst="emas" checked> Zona emas Fibo</label>
+      <label><input type="checkbox" data-inst="emas"> Zona emas Fibo</label>
       <label><input type="checkbox" data-inst="engulfing"> Engulfing tembus MA24</label>
-      <label><input type="checkbox" data-inst="support" checked> Support</label>
-      <label><input type="checkbox" data-inst="resistance" checked> Resistance</label>
+      <label><input type="checkbox" data-inst="support"> Support</label>
+      <label><input type="checkbox" data-inst="resistance"> Resistance</label>
       <label><input type="checkbox" data-inst="pivot"> PP Pivot harian</label>
-      <label><input type="checkbox" data-inst="ma24"> MA24 H1</label>
+      <label><input type="checkbox" data-inst="ma24"> EMA24</label>
       <label><input type="checkbox" data-inst="fibo"> Fibonacci</label>
     </div>
   </div>
@@ -158,7 +158,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
     <div class="section-title">MARKET STRUCTURE</div>
     <div class="muted" id="marketStructure">
       HH · HL · LH · LL<br>BOS · CHoCH<br>RBR · DBD · SNR<br>
-      Order Block · Fair Value Gap<br>Fibonacci · Engulfing · MA24
+      Order Block · Fair Value Gap<br>Fibonacci · Engulfing · EMA24
     </div>
   </div>
   <div class="panel">
@@ -229,7 +229,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 4.2.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 4.3.0</div>
   </div>
 </section>
 
@@ -251,10 +251,20 @@ const TF = { M1:["1m",60,300], M5:["5m",300,288], M15:["15m",900,192],
 const $ = id => document.getElementById(id);
 const inst = n => document.querySelector('[data-inst="'+n+'"]').checked;
 
-let symbol = "XAUUSD", timeframe = "M5";
+/* preset otomatis per timeframe, meniru isi chart dia */
+const PRESET = {
+  M15: ["smc","lawan","tembus","ma24"]
+};
+function terapkanPreset(){
+  const nyala = PRESET[timeframe] || ["smc","lawan","tembus","ma24"];
+  document.querySelectorAll("[data-inst]").forEach(c =>
+    c.checked = nyala.includes(c.dataset.inst));
+}
+
+let symbol = "XAUUSD", timeframe = "M15";
 let chart, series, connection = null;
 let bars = [], zones = [], fvgs = [], srLevels = [], engulfings = [];
-let struktur = [], trenStruktur = 0, maData = [];
+let struktur = [], trenStruktur = 0, emaData = [];
 let fibo = null, pivotPP = null;
 let loading = false, exhausted = false, muatKe = 0;
 let priceSpan = 20, rangeMin = null, rangeMax = null;
@@ -514,7 +524,6 @@ function drawOverlay(){
       });
   }
 
-  /* semua zona historis: hidup berwarna, tembus abu-abu */
   if (inst("smc"))
     zones.forEach(z => {
       if (z.tembus && !inst("tembus")){ z._kotak = null; return; }
@@ -570,8 +579,7 @@ function drawOverlay(){
       const merah = z.jenis === "SUPPLY";
       let teks, warna;
       if (z.tembus){
-        teks = "Sudah tembus · balik jadi " +
-               (merah ? "Demand" : "Supply");
+        teks = "Sudah tembus · balik jadi " + (merah ? "Demand" : "Supply");
         warna = "#54657a";
       } else {
         teks = (merah ? "Supply" : "Area Demand") + " · " +
@@ -596,21 +604,18 @@ function drawOverlay(){
           null, "rgba(229,184,92,0.9)", false, 2);
   }
 
-  if (inst("ma24") && maData.length){
-    const candlePerJam = Math.max(1, Math.round(3600 / TF[timeframe][1]));
-    ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 2;
-    ctx.beginPath();
-    let mulai = false;
-    bars.forEach((b, i) => {
-      const mundurJam = Math.floor((bars.length - 1 - i) / candlePerJam);
-      const idx = maData.length - 1 - mundurJam;
-      if (idx < 0){ mulai = false; return; }
-      const x = X(b.time), y = Y(maData[idx].value);
-      if (x === null || y === null || x < 0 || x > kanan){ mulai = false; return; }
-      if (!mulai){ ctx.moveTo(x, y); mulai = true; }
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
+  /* EMA24 timeframe chart: emas di atas, merah di bawah */
+  if (inst("ma24") && emaData.length){
+    ctx.lineWidth = 2;
+    for (let i = 1; i < bars.length; i++){
+      if (emaData[i] === null || emaData[i-1] === null) continue;
+      const x1 = X(bars[i-1].time), y1 = Y(emaData[i-1]);
+      const x2 = X(bars[i].time), y2 = Y(emaData[i]);
+      if (x1 === null || x2 === null || y1 === null || y2 === null) continue;
+      if (x2 < 0 || x1 > kanan) continue;
+      ctx.strokeStyle = bars[i].close >= emaData[i] ? "#c9a227" : "#e45c68";
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    }
   }
 
   struktur.slice(-2).forEach(c => {
@@ -713,17 +718,6 @@ async function loadHistory(more, giliran){
 
 async function loadAux(sym){
   try {
-    const h1 = await ambilBars(sym, "1h", 168);
-    if (sym !== symbol) return;
-    maData = [];
-    for (let i = 23; i < h1.length; i++){
-      let s = 0;
-      for (let j = i-23; j <= i; j++) s += h1[j].close;
-      maData.push({ time: h1[i].time, value: s/24 });
-    }
-    mintaGambar();
-  } catch(e){}
-  try {
     const d1 = await ambilBars(sym, "1d", 10);
     if (sym !== symbol || d1.length < 2) return;
     const kemarin = d1[d1.length-2];
@@ -791,9 +785,10 @@ async function connect(){
 
 async function reload(simbolLama){
   const giliran = ++muatKe;
+  terapkanPreset();
   bars = loadCache(); exhausted = false;
   zones = []; fvgs = []; srLevels = []; engulfings = []; struktur = [];
-  trenStruktur = 0; maData = [];
+  trenStruktur = 0; emaData = [];
   fibo = null; pivotPP = null;
   rangeMin = rangeMax = null;
   series.setData(bars);
@@ -884,6 +879,18 @@ function detectStructure(){
   struktur = struktur.slice(-6);
 }
 
+function detectEMA(){
+  emaData = bars.map(() => null);
+  if (bars.length < 24) return;
+  const k = 2 / (24 + 1);
+  let ema = bars.slice(0, 24).reduce((s,b) => s + b.close, 0) / 24;
+  emaData[23] = ema;
+  for (let i = 24; i < bars.length; i++){
+    ema = bars[i].close * k + ema * (1 - k);
+    emaData[i] = ema;
+  }
+}
+
 function detectFibo(){
   fibo = null;
   if (bars.length < 40) return;
@@ -943,7 +950,6 @@ function detectFVG(){
   fvgs = [atasHarga, bawahHarga].filter(Boolean);
 }
 
-/* OB di puncak/lembah: semua zona historis, yang tembus tetap dicatat */
 function detectZones(){
   zones = [];
   if (bars.length < 30) return;
@@ -960,7 +966,6 @@ function detectZones(){
     const turun = gerak < 0;
     if (turun && asal.close < asal.open) continue;
     if (!turun && asal.close > asal.open) continue;
-    /* asal harus di puncak (supply) atau lembah (demand) setempat */
     const sekitar = bars.slice(Math.max(0,i-5), i+6);
     if (turun && asal.high < Math.max(...sekitar.map(b=>b.high))) continue;
     if (!turun && asal.low > Math.min(...sekitar.map(b=>b.low))) continue;
@@ -977,7 +982,6 @@ function detectZones(){
         idxTembus = j;
     }
     const tembus = idxTembus >= 0;
-    /* zona hidup harus di sisi harga yang benar */
     if (!tembus){
       if (harga >= bawah && harga <= atas) continue;
       if (turun && bawah <= harga) continue;
@@ -1012,7 +1016,6 @@ function detectZones(){
       tembus, idxTembus
     });
   }
-  /* buang yang tumpang tindih, simpan skor tertinggi, maksimal 12 */
   kandidat.sort((a,b) => b.skor - a.skor);
   const terpilih = [];
   kandidat.forEach(z => {
@@ -1055,13 +1058,9 @@ function detectSR(){
 function detectEngulfing(){
   engulfings = [];
   if (bars.length < 30) return;
-  const ma = i => {
-    let s = 0;
-    for (let j = i-23; j <= i; j++) s += bars[j].close;
-    return s/24;
-  };
   for (let i = Math.max(24, bars.length-100); i < bars.length; i++){
-    const p = bars[i-1], b = bars[i], m = ma(i);
+    const p = bars[i-1], b = bars[i], m = emaData[i];
+    if (m === null) continue;
     const naik = p.close < p.open && b.close > b.open &&
                  b.close >= p.open && b.open <= p.close &&
                  p.close < m && b.close > m;
@@ -1117,7 +1116,7 @@ function renderZones(){
 function runAnalysis(){
   if (bars.length < 20) return;
   const last = bars[bars.length-1];
-  detectStructure(); detectFibo(); detectZones();
+  detectStructure(); detectEMA(); detectFibo(); detectZones();
   detectFVG(); detectSR(); detectEngulfing();
   renderZones(); mintaGambar();
 
