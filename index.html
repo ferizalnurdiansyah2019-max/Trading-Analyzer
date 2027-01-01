@@ -270,20 +270,17 @@ function initChart(){
     wickUpColor:"#39c99a", wickDownColor:"#e45c68",
     priceFormat:{ type:"price", precision:2, minMove:0.01 }
   });
-
   $("chart").addEventListener("wheel", e => {
     e.preventDefault();
     priceSpan = Math.min(Math.max(priceSpan * (e.deltaY > 0 ? 1.1 : 0.9), 0.001), 100000);
     const r = chart.priceScale("right").getVisibleRange();
     if (r) setPriceRange((r.from + r.to) / 2);
   }, { passive:false });
-
   chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
     if (!r) return;
     if (r.from < 10) loadHistory(true);
     if (r.to < bars.length - 2) setLive(false);
   });
-
   $("liveBtn").addEventListener("click", () => {
     setLive(true);
     series.setMarkers([]);
@@ -291,7 +288,6 @@ function initChart(){
     if (bars.length) setPriceRange(bars[bars.length-1].close);
     $("chartInfo").textContent = symbol + " · " + timeframe;
   });
-
   window.addEventListener("resize", () =>
     chart.applyOptions({ width:$("chart").clientWidth }));
 }
@@ -393,7 +389,10 @@ function onTick(bid){
 
 async function connect(){
   connection = new signalR.HubConnectionBuilder()
-    .withUrl(API + "/hubs/tick", { transport: signalR.HttpTransportType.WebSockets })
+    .withUrl(API + "/hubs/tick", {
+      skipNegotiation: true,
+      transport: signalR.HttpTransportType.WebSockets
+    })
     .withAutomaticReconnect([0,1000,3000,5000,10000])
     .build();
   connection.on("ReceiveTick", d => {
@@ -404,6 +403,10 @@ async function connect(){
   connection.onreconnected(async () => {
     await connection.invoke("Subscribe", [symbol]);
     loadHistory(false);
+  });
+  connection.onclose(() => {
+    setStatus("Terputus, mencoba lagi...");
+    setTimeout(() => connect().catch(()=>{}), 3000);
   });
   await connection.start();
   await connection.invoke("Subscribe", [symbol]);
@@ -447,14 +450,12 @@ function detectZones(){
   zones = [];
   if (bars.length < 30) return zones;
   const body = b => Math.abs(b.close - b.open);
-
   for (let i = 10; i < bars.length - 3; i++){
     const asal = bars[i];
     const rata = bars.slice(i-10, i).reduce((s,b) => s + body(b), 0) / 10;
     if (!rata) continue;
     const gerak = bars[i+3].close - asal.close;
     if (Math.abs(gerak) <= rata * 3) continue;
-
     const turun = gerak < 0;
     if (turun && asal.close < asal.open) continue;
     if (!turun && asal.close > asal.open) continue;
@@ -465,7 +466,6 @@ function detectZones(){
       if (turun && bars[j].low > bars[j+2].high) fvg = true;
       if (!turun && bars[j].high < bars[j+2].low) fvg = true;
     }
-
     let sentuh = 0, tembus = false, diDalam = false;
     for (let j = i + 4; j < bars.length; j++){
       const masuk = bars[j].high >= bawah && bars[j].low <= atas;
@@ -487,7 +487,6 @@ function detectZones(){
       ]
     });
   }
-
   const harga = bars[bars.length-1].close;
   const bersih = [];
   zones.sort((a,b) => Math.abs((a.atas+a.bawah)/2 - harga) -
@@ -519,16 +518,13 @@ function fokusZona(z){
   setLive(false);
   const idxAkhir = bars.length - 1;
   const harga = bars[idxAkhir].close;
-
   chart.timeScale().setVisibleLogicalRange({
     from: Math.max(0, z.idxAsal - 8), to: idxAkhir + 5 });
-
   const atas  = Math.max(z.atas, harga);
   const bawah = Math.min(z.bawah, harga);
   const napas = (atas - bawah) * 0.15 || priceSpan * 0.1;
   priceSpan = (atas - bawah) + napas * 2;
   setPriceRange((atas + bawah) / 2);
-
   series.setMarkers([{
     time: bars[z.idxAsal].time,
     position: z.jenis === "SUPPLY" ? "aboveBar" : "belowBar",
@@ -560,11 +556,9 @@ function runAnalysis(){
   const trend = recent[9].close > recent[0].close ? "BULLISH"
               : recent[9].close < recent[0].close ? "BEARISH" : "SIDEWAYS";
   const last = bars[bars.length-1];
-
   detectZones(); gambarZona(); renderZones();
   const supply = zones.filter(z => z.jenis === "SUPPLY")[0];
   const demand = zones.filter(z => z.jenis === "DEMAND")[0];
-
   $("marketDirection").textContent = trend;
   $("trendReason").textContent = symbol + " · " + timeframe;
   $("tradeSignal").innerHTML =
