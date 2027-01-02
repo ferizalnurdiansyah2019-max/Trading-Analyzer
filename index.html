@@ -226,7 +226,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 5.2.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 5.3.0</div>
   </div>
 </section>
 
@@ -323,9 +323,6 @@ function setPriceRange(center){
   });
   mintaGambar();
 }
-/* Skala awal dari 100 candle terakhir, tapi pencilan dibuang:
-   pakai persentil 5 dan 95, dan dibatasi 0,1% sampai 3% harga.
-   Satu candle nyasar tidak bisa lagi menarik skala. */
 function defaultSpan(){
   if (bars.length < 30) return 20;
   const r = bars.slice(-100);
@@ -629,7 +626,6 @@ function drawOverlay(){
           null, "rgba(229,184,92,0.9)", false, 2);
   }
 
-  /* MA24 dari candle chart sendiri, titiknya nempel per candle */
   if (inst("ma24") && maData.length > 1){
     ctx.lineWidth = 2;
     const titik = maData.slice(-3000);
@@ -716,29 +712,46 @@ async function saveCache(){
       .put(simpan, cacheKey());
   } catch(e){}
 }
-/* Buang candle libur.
-   Saringan waktu: forex/emas tutup akhir pekan.
-   Saringan harga: body diam dan close tidak pindah.
-   Wick diabaikan, pas libur spread bikin wick tetap gerak. */
+/* Buang candle libur, disaring per RANGKAIAN, bukan per candle.
+   1. Saringan waktu: forex/emas tutup akhir pekan.
+   2. Saringan rangkaian: kalau selama sekitar 2 jam harga close
+      muter di rentang lebih sempit dari 0,01% harga, seluruh
+      rangkaian itu pasar tutup. Buang semuanya, termasuk candle
+      yang wick-nya loncat sesekali. Menyaring satu-satu bikin
+      chart bolong-bolong. */
 function saringDatar(daftar){
-  const batas = batasDatar();
-  const hasil = [];
-  daftar.forEach(b => {
-    if (symbol !== "BTCUSD"){
-      const d = new Date(b.time * 1000);
-      const hari = d.getUTCDay();
-      const jam = d.getUTCHours();
-      if (hari === 6) return;
-      if (hari === 0 && jam < 21) return;
-      if (hari === 5 && jam >= 22) return;
-    }
-    const sebelum = hasil[hasil.length-1];
-    const bodyDiam = Math.abs(b.close - b.open) <= batas;
-    if (bodyDiam && sebelum &&
-        Math.abs(b.close - sebelum.close) <= batas)
-      return;
-    hasil.push(b);
+  let hasil = daftar.filter(b => {
+    if (symbol === "BTCUSD") return true;
+    const d = new Date(b.time * 1000);
+    const hari = d.getUTCDay();
+    const jam = d.getUTCHours();
+    if (hari === 6) return false;
+    if (hari === 0 && jam < 21) return false;
+    if (hari === 5 && jam >= 22) return false;
+    return true;
   });
+  if (hasil.length < 20) return hasil;
+  const jendela = Math.min(60, Math.max(8,
+    Math.round(7200 / TF[timeframe][1])));
+  const libur = new Array(hasil.length).fill(false);
+  for (let i = 0; i + jendela <= hasil.length; i++){
+    let atas = -Infinity, bawah = Infinity;
+    for (let j = i; j < i + jendela; j++){
+      if (hasil[j].close > atas) atas = hasil[j].close;
+      if (hasil[j].close < bawah) bawah = hasil[j].close;
+    }
+    if (atas - bawah <= hasil[i].close * 0.0001)
+      for (let j = i; j < i + jendela; j++) libur[j] = true;
+  }
+  /* Ekor rangkaian libur di ujung data: jendela terakhir
+     tidak tertangkap putaran di atas kalau sisanya pendek */
+  const ekor = hasil.slice(-jendela);
+  const atasE = Math.max(...ekor.map(b => b.close));
+  const bawahE = Math.min(...ekor.map(b => b.close));
+  if (atasE - bawahE <= ekor[0].close * 0.0001)
+    for (let j = hasil.length - jendela; j < hasil.length; j++)
+      libur[j] = true;
+  hasil = hasil.filter((b, i) => !libur[i]);
   return hasil;
 }
 function mergeBars(incoming){
@@ -860,9 +873,6 @@ async function loadAux(sym){
 
 function onTick(bid){
   if (!isFinite(bid) || bid <= 0) return;
-  /* Tick yang melompat jauh dari close terakhir itu feed beda
-     harga, bukan gerakan pasar. Tolak, biar tidak lahir candle
-     wick raksasa yang menarik skala. */
   if (bars.length){
     const terakhir = bars[bars.length-1].close;
     if (Math.abs(bid - terakhir) / terakhir > 0.04) return;
@@ -883,7 +893,7 @@ function onTick(bid){
   let last = bars[bars.length-1];
   if (t > last.time && Math.abs(bid - last.close) <= batasDatar() &&
       Math.abs(last.close - last.open) <= batasDatar()){
-    return; /* pasar libur, jangan buat candle datar baru */
+    return;
   }
   if (t > last.time){
     last = { time:t, open:last.close, high:Math.max(last.close,bid),
@@ -933,7 +943,6 @@ async function reload(simbolLama){
   zones = []; fvgs = []; srLevels = []; engulfings = []; struktur = [];
   trenStruktur = 0; swingsMayor = []; maData = []; emaData = [];
   fibo = null; pivotPP = null;
-  /* Skala direset paksa, tidak warisan simbol/timeframe sebelumnya */
   rangeMin = rangeMax = null;
   priceSpan = symbol === "BTCUSD" ? 600 : 20;
   setLive(true);
@@ -1045,7 +1054,6 @@ function detectEMA(){
     emaData[i] = ema;
   }
 }
-/* MA24 dari candle yang sedang tampil */
 function detectMA(){
   maData = [];
   if (bars.length < 24) return;
