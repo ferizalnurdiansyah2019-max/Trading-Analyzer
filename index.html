@@ -8,1562 +8,1082 @@
 <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#101a28;color:#e8eef7;font-family:Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#101a28;color:#e8eef7;font-family:Arial,sans-serif}
 header{background:#172231;padding:15px;border-bottom:1px solid #344459;position:sticky;top:0;z-index:50}
-.header-title{font-size:18px;font-weight:bold}
-.subtitle{color:#91a0b3;font-size:11px;margin-top:5px}
+.header-title{font-size:18px;font-weight:bold}.subtitle{color:#91a0b3;font-size:11px;margin-top:5px}
 .creator-watermark{margin-top:9px;padding-top:8px;border-top:1px solid #344459;color:#71849b;font-size:9px;letter-spacing:1.5px}
 .creator-watermark strong{color:#39c99a;font-size:10px}
 .container{padding:12px;padding-bottom:100px}
 .panel{background:#172231;border:1px solid #344459;border-radius:10px;padding:12px;margin-bottom:12px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .section-title{font-size:14px;font-weight:bold;margin-bottom:12px}
-select{background:#243448;color:white;border:1px solid #40536a;border-radius:6px;padding:9px}
-input[type=text]{width:100%;background:#243448;color:white;border:1px solid #40536a;border-radius:6px;padding:11px;font-size:13px}
+select{background:#243448;color:#fff;border:1px solid #40536a;border-radius:6px;padding:9px}
+input[type=text]{width:100%;background:#243448;color:#fff;border:1px solid #40536a;border-radius:6px;padding:11px}
 button.aksi{background:#123b34;color:#39c99a;border:1px solid #1e8067;border-radius:6px;padding:11px 16px;font-size:13px;font-weight:bold;width:100%;margin-top:10px}
-.price{font-size:25px;font-weight:bold;margin-top:12px}
-.change{color:#39c99a;font-size:13px;margin-top:4px}
-.muted{color:#91a0b3;font-size:11px;line-height:1.7}
+.price{font-size:25px;font-weight:bold;margin-top:12px}.muted{color:#91a0b3;font-size:11px;line-height:1.7}
 .status{font-size:11px;color:#91a0b3;margin-top:7px}
-.chart-wrap{position:relative}
-#chart{width:100%;height:380px;touch-action:none}
+.chart-wrap{position:relative}#chart{width:100%;height:380px;touch-action:none}
 #overlay{position:absolute;left:0;top:0;z-index:3;pointer-events:none}
 #liveBtn{position:absolute;right:52px;bottom:28px;z-index:5;display:none;background:#123b34;color:#39c99a;border:1px solid #1e8067;border-radius:6px;padding:7px 12px;font-size:11px;font-weight:bold}
 #zoomHarga{position:absolute;left:8px;bottom:28px;z-index:5;display:flex;gap:6px}
-#zoomHarga button{background:#243448;color:#e8eef7;border:1px solid #40536a;border-radius:6px;width:38px;height:38px;font-size:18px;font-weight:bold}
+#zoomHarga button{background:#243448;color:#e8eef7;border:1px solid #40536a;border-radius:6px;width:38px;height:38px;font-size:18px}
 .legenda{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:10px;color:#91a0b3}
-.legenda span{display:flex;align-items:center;gap:5px}
-.kotak-legenda{width:16px;height:10px;border:1px solid #39c99a;background:rgba(57,201,154,.18)}
-.kotak-smc{width:16px;height:10px;border:1px dashed #e45c68;background:rgba(228,92,104,.12)}
-.kotak-lawan{width:16px;height:10px;border:1px dashed #e5b85c;background:rgba(229,184,92,.10)}
-.kotak-tembus{width:16px;height:10px;border:1px dashed #71849b;background:rgba(113,132,155,.12)}
-.garis-ma{width:16px;height:0;border-top:2px solid #c9a227}
 .indikator{display:flex;flex-wrap:wrap;gap:8px}
 .indikator label{display:flex;align-items:center;gap:6px;background:#243448;border:1px solid #40536a;border-radius:20px;padding:7px 12px;font-size:11px}
 .indikator input{accent-color:#39c99a;width:16px;height:16px}
-.indikator label.terkunci{opacity:.55}
 .mode-inst{display:flex;gap:8px;margin-bottom:12px}
 .mode-inst button{flex:1;background:#243448;color:#91a0b3;border:1px solid #40536a;border-radius:8px;padding:10px;font-size:12px;font-weight:bold}
 .mode-inst button.aktif{background:#123b34;color:#39c99a;border-color:#1e8067}
 .tren-besar{font-size:26px;font-weight:bold;margin:6px 0}
 .kartu-area{background:#202f42;border:1px solid #344459;border-left:4px solid #e45c68;border-radius:8px;padding:12px;margin-bottom:10px}
-.kartu-area.demand{border-left-color:#39c99a}
-.kartu-area.lawan{border-style:dashed;border-left-style:solid;opacity:.85}
+.kartu-area.demand{border-left-color:#39c99a}.kartu-area.lawan{border-style:dashed;opacity:.85}
 .badge{display:inline-block;padding:4px 8px;border-radius:5px;font-size:10px;font-weight:bold;color:#fff}
-.badge-supply{background:#c93a47}
-.badge-demand{background:#1e8067}
-.badge-lawan{background:#8a6d2f}
-.badge-flip{background:#40536a}
-.kartu-judul{font-size:15px;font-weight:bold;margin:8px 0 4px}
-.kartu-harga{font-size:13px;color:#c7d2e0}
+.badge-supply{background:#c93a47}.badge-demand{background:#1e8067}.badge-lawan{background:#8a6d2f}.badge-flip{background:#40536a}
+.kartu-judul{font-size:15px;font-weight:bold;margin:8px 0 4px}.kartu-harga{font-size:13px;color:#c7d2e0}
 .kartu-status{font-size:11px;color:#91a0b3;margin-top:4px}
-.kartu-area details{margin-top:10px}
-.kartu-area summary{font-size:12px;font-weight:bold;color:#39c99a;cursor:pointer}
+.kartu-area details{margin-top:10px}.kartu-area summary{font-size:12px;font-weight:bold;color:#39c99a}
 .sub-judul{font-size:11px;font-weight:bold;letter-spacing:1px;color:#91a0b3;margin:12px 0 6px}
 .plan-langkah{font-size:12px;line-height:1.8}
 .sltp{background:#172231;border:1px solid #344459;border-radius:7px;padding:10px;font-size:12px;line-height:1.8}
-.zone{background:#202f42;border-left:4px solid #e45c68;border-radius:7px;padding:10px;margin-bottom:9px;font-size:12px;cursor:pointer}
-.zone.demand{border-left-color:#39c99a}
-.zone-title{font-weight:bold;margin-bottom:6px}
+.zone{background:#202f42;border-left:4px solid #e45c68;border-radius:7px;padding:10px;margin-bottom:9px;font-size:12px}
+.zone.demand{border-left-color:#39c99a}.zone-title{font-weight:bold;margin-bottom:6px}
 .signal{background:#202f42;border:1px solid #344459;border-radius:8px;padding:12px;margin-top:8px}
-.signal-buy{border-left:4px solid #39c99a}
-.signal-sell{border-left:4px solid #e45c68}
-.signal-wait{border-left:4px solid #e5b85c}
+.signal-buy{border-left:4px solid #39c99a}.signal-sell{border-left:4px solid #e45c68}.signal-wait{border-left:4px solid #e5b85c}
 .signal-title{font-weight:bold;margin-bottom:8px}
 .tag{display:inline-block;padding:5px 8px;border-radius:5px;font-size:10px;font-weight:bold}
-.tag-yellow{background:#4c3d20;color:#f5d17d}
-.tag-blue{background:#203b59;color:#9cc9ff}
-.tag-green{background:#123b34;color:#39c99a}
-.tag-red{background:#4a1f24;color:#ff8f9a}
+.tag-yellow{background:#4c3d20;color:#f5d17d}.tag-blue{background:#203b59;color:#9cc9ff}
+.tag-green{background:#123b34;color:#39c99a}.tag-red{background:#4a1f24;color:#ff8f9a}
 .divider{border-top:1px solid #344459;margin:12px 0}
 .page{display:none}.page.active{display:block}
 footer{position:fixed;bottom:0;left:0;right:0;z-index:100;background:#0d1520;border-top:1px solid #344459;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
-footer button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:54px;border-radius:9px;border:1px solid #2d3c50;background:#1b2939;color:#91a0b3;font-size:10px}
-footer button .nav-icon{font-size:19px;line-height:20px}
-footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-weight:bold}
+footer button{display:flex;flex-direction:column;align-items:center;gap:5px;min-height:54px;border-radius:9px;border:1px solid #2d3c50;background:#1b2939;color:#91a0b3;font-size:10px}
+footer button .nav-icon{font-size:19px}footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-weight:bold}
+.sapaan{font-size:24px;font-weight:bold;line-height:1.25}
+.intinya{background:#202f42;border:1px solid #344459;border-radius:10px;padding:12px;margin:10px 0}
+.tag-inti{display:inline-block;background:#e5b85c;color:#101a28;font-weight:bold;font-size:10px;padding:4px 8px;border-radius:5px;margin-bottom:8px}
+.intinya .isi{font-size:16px;font-weight:bold;line-height:1.5}
+.berita-baris{display:flex;gap:10px;padding:12px 0;border-bottom:1px dashed #344459}
+.berita-topik{width:74px;flex:none;font-weight:bold;font-size:13px}
+.berita-isi{font-size:13px;line-height:1.6}.berita-sumber{color:#91a0b3;font-size:11px;margin-top:4px}
+.saran-box{background:#2a2a1c;border:1px dashed #e5b85c;border-radius:10px;padding:12px;margin:12px 0;font-size:13px;line-height:1.8}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.filter-row button{background:#243448;color:#c7d2e0;border:1px solid #40536a;border-radius:20px;padding:8px 16px;font-size:12px;font-weight:bold}
+.filter-row button.aktif{background:#1e8067;color:#fff;border-color:#39c99a}
+.hari-row{display:flex;gap:6px;justify-content:space-between;margin:10px 0}
+.hari-row button{flex:1;background:transparent;color:#91a0b3;border:1px solid transparent;border-radius:12px;padding:8px 2px;font-size:11px;line-height:1.5}
+.hari-row button.ada{color:#39c99a}.hari-row button.aktif{background:#1e8067;color:#fff;font-weight:bold}
+.rilis-baris{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #26364a;font-size:12px}
+.rilis-jam{width:52px;flex:none;font-weight:bold}.rilis-utama{flex:1;line-height:1.6}
+.dampak{flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px}
+.dampak-High{background:#e45c68}.dampak-Medium{background:#e5b85c}.dampak-Low{background:#71849b}
+.countdown{background:#0d1520;border:1px solid #1e8067;border-radius:12px;padding:16px;margin-bottom:12px}
+.countdown .label{display:inline-block;background:#e5b85c;color:#101a28;font-weight:bold;font-size:11px;padding:4px 10px;border-radius:5px}
+.countdown .waktu{font-size:38px;font-weight:bold;color:#39c99a;margin:10px 0}
 </style>
 </head>
 <body>
 <header>
-  <div class="header-title">TRADING ANALYZER</div>
-  <div class="subtitle">Live Market Analysis · Forex</div>
-  <div class="creator-watermark">CREATED BY <strong>FERIZAL NURDIANSYAH</strong></div>
+<div class="header-title">TRADING ANALYZER</div>
+<div class="subtitle">Live Market Analysis · Forex</div>
+<div class="creator-watermark">CREATED BY <strong>FERIZAL NURDIANSYAH</strong></div>
 </header>
 <div class="container">
 <section id="pageChart" class="page active">
-  <div class="panel">
-    <div class="row">
-      <div class="section-title">CHART · <span id="symbolTitle">XAUUSD</span></div>
-      <select id="symbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option></select>
-      <select id="timeframe"><option>M1</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select>
-    </div>
-    <div class="price" id="price">-</div>
-    <div class="change" id="change"></div>
-    <div class="status" id="marketStatus">Menghubungkan...</div>
-    <div class="status" id="lastUpdate"></div>
-  </div>
-  <div class="panel">
-    <div class="section-title">LIVE PRICE CHART</div>
-    <div class="chart-wrap">
-      <div id="chart"></div>
-      <canvas id="overlay"></canvas>
-      <button id="liveBtn">● LIVE</button>
-      <div id="zoomHarga"><button id="zoomIn">+</button><button id="zoomOut">−</button></div>
-    </div>
-    <div class="legenda">
-      <span><i class="kotak-legenda"></i>Zona</span>
-      <span><i class="kotak-smc"></i>Zona SMC</span>
-      <span><i class="kotak-lawan"></i>Lawan tren</span>
-      <span><i class="kotak-tembus"></i>Flip</span>
-      <span><i class="garis-ma"></i>MA24</span>
-    </div>
-    <div class="muted" id="chartInfo"></div>
-  </div>
-  <div class="panel">
-    <div class="section-title">TECHNICAL ANALYSIS</div>
-    <div id="bacaan"><div class="muted">Membaca struktur...</div></div>
-  </div>
-  <div class="panel">
-    <div class="section-title">INDIKATOR</div>
-    <div class="mode-inst">
-      <button id="modeOtomatis">Otomatis</button>
-      <button id="modeManual">Manual</button>
-    </div>
-    <div class="muted" id="modeInfo" style="margin-bottom:10px"></div>
-    <div class="indikator" id="indikator"></div>
-  </div>
+<div class="panel">
+<div class="row"><div class="section-title">CHART · <span id="symbolTitle">XAUUSD</span></div>
+<select id="symbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option></select>
+<select id="timeframe"><option>M1</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></div>
+<div class="price" id="price">-</div><div class="status" id="marketStatus">Menghubungkan...</div>
+<div class="status" id="lastUpdate"></div></div>
+<div class="panel"><div class="section-title">LIVE PRICE CHART</div>
+<div class="chart-wrap"><div id="chart"></div><canvas id="overlay"></canvas>
+<button id="liveBtn">● LIVE</button>
+<div id="zoomHarga"><button id="zoomIn">+</button><button id="zoomOut">−</button></div></div>
+<div class="legenda"><span>Zona</span><span>Zona SMC</span><span>Lawan tren</span><span>Flip</span><span>MA24</span></div>
+<div class="muted" id="chartInfo"></div></div>
+<div class="panel"><div class="section-title">TECHNICAL ANALYSIS</div>
+<div id="bacaan"><div class="muted">Membaca struktur...</div></div></div>
+<div class="panel"><div class="section-title">INDIKATOR</div>
+<div class="mode-inst"><button id="modeOtomatis">Otomatis</button><button id="modeManual">Manual</button></div>
+<div class="muted" id="modeInfo" style="margin-bottom:10px"></div>
+<div class="indikator" id="indikator"></div></div>
 </section>
 <section id="pageAnalysis" class="page">
-  <div class="panel">
-    <div class="row"><div class="section-title">REKOMENDASI</div><span class="tag tag-blue" id="rekSimbol">XAUUSD</span></div>
-    <div id="rekomendasi"><div class="muted">Menghitung rekomendasi...</div></div>
-  </div>
-  <div class="panel">
-    <div class="section-title">ANALISIS MULTI-TIMEFRAME</div>
-    <div id="multiTimeframe"><div class="muted">Membaca timeframe lain...</div></div>
-  </div>
-  <div class="panel">
-    <div class="row"><div class="section-title">TECHNICAL ANALYSIS</div><span class="tag tag-blue">MULTI-TIMEFRAME</span></div>
-    <div class="signal signal-wait"><div class="signal-title">MARKET DIRECTION</div><div id="marketDirection">-</div><div class="muted" id="trendReason"></div></div>
-  </div>
-  <div class="panel"><div class="section-title">SUPPLY &amp; DEMAND</div><div id="supplyZones"></div><div id="demandZones"></div></div>
-  <div class="panel"><div class="section-title">MARKET STRUCTURE</div><div class="muted" id="marketStructure">-</div></div>
+<div class="panel"><div class="row"><div class="section-title">REKOMENDASI</div>
+<span class="tag tag-blue" id="rekSimbol">XAUUSD</span></div>
+<div id="rekomendasi"><div class="muted">Menghitung rekomendasi...</div></div></div>
+<div class="panel"><div class="section-title">ANALISIS MULTI-TIMEFRAME</div>
+<div id="multiTimeframe"><div class="muted">Membaca timeframe lain...</div></div></div>
+<div class="panel"><div class="section-title">MARKET DIRECTION</div>
+<div id="marketDirection">-</div><div class="muted" id="trendReason"></div></div>
+<div class="panel"><div class="section-title">SUPPLY &amp; DEMAND</div>
+<div id="supplyZones"></div><div id="demandZones"></div></div>
+<div class="panel"><div class="section-title">MARKET STRUCTURE</div>
+<div class="muted" id="marketStructure">-</div></div>
 </section>
 <section id="pageNews" class="page">
-  <div class="panel"><div class="row"><div class="section-title">ECONOMIC NEWS</div><span class="tag tag-blue">NEWS CENTER</span></div></div>
-  <div class="panel"><div class="section-title">SIGNAL PROTECTION</div><div class="signal signal-wait"><div class="signal-title">STATUS BERITA</div><div class="muted" id="newsProtection">-</div></div></div>
-  <div class="panel"><div class="section-title">UPCOMING ECONOMIC NEWS</div><div id="newsCalendar" class="muted">-</div></div>
-  <div class="panel"><div class="section-title">POST NEWS ANALYSIS</div><div class="muted" id="postNewsAnalysis">-</div></div>
+<div class="panel"><div class="muted">BERITA</div>
+<div class="sapaan" id="sapaan">Selamat malam,<br>Ferizal</div></div>
+<div class="panel"><div class="section-title">Rangkuman Agen Berita hari ini</div>
+<div class="intinya"><span class="tag-inti">INTINYA</span>
+<div class="isi" id="newsIntinya">Membaca kalender rilis...</div></div>
+<div class="sub-judul">YANG DIBAHAS DI BERITA HARI INI</div>
+<div id="newsHeadlines"><div class="muted">Memuat berita...</div></div>
+<div class="saran-box"><b>Saran trading hari ini</b><div id="newsSaran">-</div></div>
+<div class="section-title">News besar malam ini</div>
+<div id="newsMalam" style="font-size:13px;line-height:1.7">-</div></div>
+<div class="countdown" id="newsCountdown"><span class="label">Rilis berikutnya</span>
+<div class="waktu">-</div><div class="muted">Memuat jadwal rilis...</div></div>
+<div class="panel"><div class="section-title" id="newsMingguJudul">Rilis minggu ini</div>
+<div class="muted">● Realtime · WIB</div>
+<div class="saran-box" id="newsDisorot">-</div>
+<div class="filter-row" id="newsFilterMataUang"></div>
+<div class="hari-row" id="newsFilterHari"></div>
+<div id="newsCalendar"><div class="muted">Memuat rilis...</div></div>
+<div class="muted" style="margin-top:10px">Angka aktual masuk otomatis beberapa detik setelah rilis.</div></div>
+<div class="panel"><div style="font-size:12px;line-height:1.8">
+<b>Bukan saran finansial.</b> Rangkuman, arah dan saran dari Agen Berita adalah
+perkiraan dari sumber publik, bisa kurang tepat. Selalu cek ulang dengan chart sebelum entry.
+</div></div>
 </section>
 <section id="pageJournal" class="page">
-  <div class="panel"><div class="section-title">TRADING JOURNAL</div></div>
-  <div class="panel"><div class="section-title">RIWAYAT SINYAL</div><div id="journalHistory" class="muted">-</div></div>
+<div class="panel"><div class="section-title">TRADING JOURNAL</div>
+<div id="journalHistory" class="muted">Belum ada riwayat sinyal.</div></div>
 </section>
 <section id="pageSettings" class="page">
-  <div class="panel">
-    <div class="section-title">API KEY TWELVE DATA</div>
-    <div class="muted">Buat narik history candle panjang. Key tersimpan di HP ini saja, tidak ikut ter-commit.</div>
-    <div class="divider"></div>
-    <input type="text" id="apiKey" placeholder="Tempel API key di sini" autocomplete="off">
-    <button class="aksi" id="simpanKey">Simpan Key</button>
-    <div class="status" id="keyStatus"></div>
-  </div>
-  <div class="panel">
-    <div class="section-title">PENGATURAN APLIKASI</div>
-    <div class="row"><span>Instrumen utama</span><select id="settingSymbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option></select></div>
-    <div class="divider"></div>
-    <div class="row"><span>Timeframe utama</span><select id="settingTimeframe"><option>M1</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></div>
-  </div>
-  <div class="panel"><div class="section-title">STATUS KONEKSI</div><div class="muted" id="connectionStatus">-</div></div>
-  <div class="panel"><div class="section-title">APPLICATION INFORMATION</div><div class="muted">Trading Analyzer<br>Created by: Ferizal Nurdiansyah<br>Version: 6.4.0</div></div>
+<div class="panel"><div class="section-title">API KEY TWELVE DATA</div>
+<div class="muted">Key tersimpan di HP ini saja.</div><div class="divider"></div>
+<input type="text" id="apiKey" placeholder="Tempel API key di sini" autocomplete="off">
+<button class="aksi" id="simpanKey">Simpan Key</button>
+<div class="status" id="keyStatus"></div></div>
+<div class="panel"><div class="section-title">PENGATURAN</div>
+<div class="row"><span>Instrumen</span><select id="settingSymbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option></select></div>
+<div class="divider"></div>
+<div class="row"><span>Timeframe</span><select id="settingTimeframe"><option>M1</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></div></div>
+<div class="panel"><div class="section-title">STATUS KONEKSI</div>
+<div class="muted" id="connectionStatus">-</div></div>
+<div class="panel"><div class="muted">Trading Analyzer<br>Created by: Ferizal Nurdiansyah<br>Version: 6.6.0</div></div>
 </section>
 </div>
 <footer>
-  <button class="active" data-page="pageChart"><span class="nav-icon">▦</span>Chart</button>
-  <button data-page="pageAnalysis"><span class="nav-icon">⌁</span>Analisis</button>
-  <button data-page="pageNews"><span class="nav-icon">◷</span>News</button>
-  <button data-page="pageJournal"><span class="nav-icon">▤</span>Jurnal</button>
-  <button data-page="pageSettings"><span class="nav-icon">⚙</span>Setting</button>
+<button class="active" data-page="pageChart"><span class="nav-icon">▦</span>Chart</button>
+<button data-page="pageAnalysis"><span class="nav-icon">⌁</span>Analisis</button>
+<button data-page="pageNews"><span class="nav-icon">◷</span>News</button>
+<button data-page="pageJournal"><span class="nav-icon">▤</span>Jurnal</button>
+<button data-page="pageSettings"><span class="nav-icon">⚙</span>Setting</button>
 </footer>
 <script>
-const API = "https://biquote.io";
-const TWELVE = "https://api.twelvedata.com";
-const TF = { M1:["1m",60], M5:["5m",300], M15:["15m",900], M30:["30m",1800], H1:["1h",3600], H4:["4h",14400], D1:["1d",86400] };
-const TF_TWELVE = { M1:"1min", M5:"5min", M15:"15min", M30:"30min", H1:"1h", H4:"4h", D1:"1day" };
-const SIMBOL_TWELVE = { XAUUSD:"XAU/USD", EURUSD:"EUR/USD", GBPUSD:"GBP/USD", USDJPY:"USD/JPY", BTCUSD:"BTC/USD" };
-const TARGET = { M1:5000, M5:75000, M15:25000, M30:12500, H1:6500, H4:1600, D1:300 };
-const RR_MIN = 1.6;
-const SENTUH_MAKS = 3;
-const $ = id => document.getElementById(id);
-const ambilKey = () => (localStorage.getItem("twelve_key") || "").trim();
-const INDIKATOR = [
-  ["smc","Zona SMC",true], ["ma24","MA24",true],
-  ["bingkai","Bingkai",false], ["bodyob","Body OB",false],
-  ["fvgseparuh","FVG separuh",false], ["fvgtanpa","FVG tanpa warna",false],
-  ["emas","Zona emas",false], ["engulfing","Engulfing",false],
-  ["support","Support",false], ["resistance","Resistance",false],
-  ["pivot","Pivot PP",false], ["fibo","Fibo",false]
-];
-let modeInst = localStorage.getItem("mode_inst") || "otomatis";
-const inst = n => {
-  const el = document.querySelector('input[data-inst="' + n + '"]');
-  return el && el.checked;
-};
+const API="https://biquote.io",TWELVE="https://api.twelvedata.com";
+const TF={M1:["1m",60],M5:["5m",300],M15:["15m",900],M30:["30m",1800],H1:["1h",3600],H4:["4h",14400],D1:["1d",86400]};
+const TF_TWELVE={M1:"1min",M5:"5min",M15:"15min",M30:"30min",H1:"1h",H4:"4h",D1:"1day"};
+const SIMBOL_TWELVE={XAUUSD:"XAU/USD",EURUSD:"EUR/USD",GBPUSD:"GBP/USD",USDJPY:"USD/JPY",BTCUSD:"BTC/USD"};
+const TARGET={M1:5000,M5:75000,M15:25000,M30:12500,H1:6500,H4:1600,D1:300};
+const RR_MIN=1.6,SENTUH_MAKS=3,$=id=>document.getElementById(id);
+const ambilKey=()=>(localStorage.getItem("twelve_key")||"").trim();
+const INDIKATOR=[["smc","Zona SMC",1],["ma24","MA24",1],["fvg","FVG",0],
+["emas","Zona emas",0],["engulfing","Engulfing",0],["sr","Support/Resistance",0],
+["pivot","Pivot PP",0],["fibo","Fibo",0]];
+let modeInst=localStorage.getItem("mode_inst")||"otomatis";
+const inst=n=>{const e=document.querySelector('input[data-inst="'+n+'"]');return e&&e.checked};
+let symbol="XAUUSD",timeframe="M15",chart,series,connection=null;
+let bars=[],zones=[],fvgs=[],srLevels=[],engulfings=[],struktur=[],trenStruktur=0,swingsMayor=[];
+let maData=[],emaData=[],fibo=null,pivotPP=null,loading=false,muatKe=0;
+let priceSpan=20,rangeMin=null,rangeMax=null,lastStatus="",modeLive=true,gambarUlang=false;
+let rencanaRR=null,trenMulti={},rekTerakhir=0,rekSimbol="";
+const digits=()=>symbol==="USDJPY"?3:(symbol==="XAUUSD"||symbol==="BTCUSD")?2:5;
+const fmt=p=>p.toFixed(digits());
+const tumpang=(a1,a2,b1,b2)=>a2<=b1&&a1>=b2;
+const batasDatar=()=>(symbol==="XAUUSD"||symbol==="BTCUSD")?.05:symbol==="USDJPY"?.005:.00005;
+const pipSize=()=>symbol==="XAUUSD"?.1:symbol==="BTCUSD"?1:symbol==="USDJPY"?.01:.0001;
+const jenisEfektif=z=>z.tembus?(z.jenis==="SUPPLY"?"DEMAND":"SUPPLY"):z.jenis;
+const hargaKini=()=>bars.length?bars[bars.length-1].close:0;
+const diDalamZona=z=>hargaKini()>=z.bawah&&hargaKini()<=z.atas;
+function atr(){const r=bars.slice(-14);return r.length?r.reduce((s,b)=>s+b.high-b.low,0)/r.length:0}
+const jarakAktif=()=>Math.min(priceSpan*.75,atr()*6);
+const zonaTampil=()=>zones.filter(z=>diDalamZona(z)||
+ Math.abs((z.atas+z.bawah)/2-hargaKini())<=jarakAktif());
 function buatIndikator(){
-  const manual = JSON.parse(localStorage.getItem("inst_manual") || "{}");
-  $("indikator").innerHTML = INDIKATOR.map(([id, label, nyala]) => {
-    const cek = id in manual ? manual[id] : nyala;
-    return '<label><input type="checkbox" data-inst="' + id + '"' +
-      (cek ? " checked" : "") + '>' + label + '</label>';
-  }).join("");
-  document.querySelectorAll("#indikator input").forEach(el =>
-    el.addEventListener("change", () => {
-      if (modeInst === "manual"){
-        const m = JSON.parse(localStorage.getItem("inst_manual") || "{}");
-        m[el.dataset.inst] = el.checked;
-        localStorage.setItem("inst_manual", JSON.stringify(m));
-      }
-      mintaGambar();
-    }));
-  terapkanMode();
-}
+ const m=JSON.parse(localStorage.getItem("inst_manual")||"{}");
+ $("indikator").innerHTML=INDIKATOR.map(([id,label,nyala])=>
+  '<label><input type="checkbox" data-inst="'+id+'"'+
+  ((id in m?m[id]:nyala)?" checked":"")+'>'+label+'</label>').join("");
+ document.querySelectorAll("#indikator input").forEach(e=>
+  e.addEventListener("change",()=>{
+   if(modeInst==="manual"){const mm=JSON.parse(localStorage.getItem("inst_manual")||"{}");
+    mm[e.dataset.inst]=e.checked;localStorage.setItem("inst_manual",JSON.stringify(mm));}
+   mintaGambar();}));
+ terapkanMode();}
 function terapkanMode(){
-  const oto = modeInst === "otomatis";
-  $("modeOtomatis").classList.toggle("aktif", oto);
-  $("modeManual").classList.toggle("aktif", !oto);
-  $("modeInfo").textContent = oto
-    ? "Sistem memilih instrumen yang paling valid saat ini."
-    : "Kamu bebas atur semaunya, pilihanmu tersimpan.";
-  document.querySelectorAll("#indikator input").forEach(el => {
-    el.disabled = oto;
-    el.closest("label").classList.toggle("terkunci", oto);
-  });
-  if (oto) pilihOtomatis();
-  else {
-    const manual = JSON.parse(localStorage.getItem("inst_manual") || "{}");
-    INDIKATOR.forEach(([id,,nyala]) => {
-      const el = document.querySelector('input[data-inst="' + id + '"]');
-      if (el) el.checked = id in manual ? manual[id] : nyala;
-    });
-  }
-  mintaGambar();
-}
+ const oto=modeInst==="otomatis";
+ $("modeOtomatis").classList.toggle("aktif",oto);
+ $("modeManual").classList.toggle("aktif",!oto);
+ $("modeInfo").textContent=oto?"Sistem memilih instrumen yang paling valid saat ini."
+  :"Kamu bebas atur semaunya, pilihanmu tersimpan.";
+ document.querySelectorAll("#indikator input").forEach(e=>e.disabled=oto);
+ if(oto)pilihOtomatis();else{
+  const m=JSON.parse(localStorage.getItem("inst_manual")||"{}");
+  INDIKATOR.forEach(([id,,nyala])=>{const e=document.querySelector(
+   'input[data-inst="'+id+'"]');if(e)e.checked=id in m?m[id]:nyala;});}
+ mintaGambar();}
 function pilihOtomatis(){
-  if (modeInst !== "otomatis") return;
-  const set = (id, on) => {
-    const el = document.querySelector('input[data-inst="' + id + '"]');
-    if (el) el.checked = !!on;
-  };
-  set("smc", zonaTampil().length > 0);
-  set("ma24", maData.length > 0);
-  set("fvgseparuh", fvgs.length > 0);
-  set("fvgtanpa", false);
-  set("emas", !!(fibo && zonaTampil().some(z =>
-    tumpang(z.atas, z.bawah, fibo.emasAtas, fibo.emasBawah))));
-  set("engulfing", engulfings.length > 0);
-  set("support", srLevels.some(s => s.jenis === "S"));
-  set("resistance", srLevels.some(s => s.jenis === "R"));
-  set("bingkai", false); set("bodyob", false);
-  set("pivot", false); set("fibo", false);
-}
-let symbol = "XAUUSD", timeframe = "M15";
-let chart, series, connection = null;
-let bars = [], zones = [], fvgs = [], srLevels = [], engulfings = [];
-let struktur = [], trenStruktur = 0, swingsMayor = [];
-let maData = [], emaData = [], fibo = null, pivotPP = null;
-let loading = false, muatKe = 0;
-let priceSpan = 20, rangeMin = null, rangeMax = null;
-let lastStatus = "", modeLive = true, gambarUlang = false;
-let rencanaRR = null;
-let trenMulti = {}, rekTerakhir = 0, rekSimbolTerakhir = "";
-const digits = () => symbol === "USDJPY" ? 3 :
-                     (symbol === "XAUUSD" || symbol === "BTCUSD") ? 2 : 5;
-const fmt = p => p.toFixed(digits());
-const tumpang = (a1,a2,b1,b2) => a2 <= b1 && a1 >= b2;
-const zonaHidup = () => zones.filter(z => !z.tembus);
-const batasDatar = () =>
-  (symbol === "XAUUSD" || symbol === "BTCUSD") ? 0.05 :
-  symbol === "USDJPY" ? 0.005 : 0.00005;
-const pipSize = () => symbol === "XAUUSD" ? 0.1 :
-  symbol === "BTCUSD" ? 1 : symbol === "USDJPY" ? 0.01 : 0.0001;
-const jenisEfektif = z => z.tembus
-  ? (z.jenis === "SUPPLY" ? "DEMAND" : "SUPPLY") : z.jenis;
-const hargaKini = () => bars.length ? bars[bars.length-1].close : 0;
-const diDalamZona = z => hargaKini() >= z.bawah && hargaKini() <= z.atas;
-function atr(){
-  const r = bars.slice(-14);
-  return r.length ? r.reduce((s,b) => s + (b.high - b.low), 0) / r.length : 0;
-}
-/* Jarak aktif: zona jauh tidur, bangun saat harga mendekat */
-const jarakAktif = () => Math.max(priceSpan * 1.5, atr() * 10);
-const zonaTampil = () => zones.filter(z =>
-  diDalamZona(z) ||
-  Math.abs((z.atas + z.bawah) / 2 - hargaKini()) <= jarakAktif());
-function setStatus(s){
-  if (s === lastStatus) return;
-  lastStatus = s;
-  $("marketStatus").textContent = s;
-  $("connectionStatus").innerHTML =
-    "Chart: " + (chart ? "Aktif" : "-") + "<br>Harga live: " + s;
-}
-function setLive(on){
-  modeLive = on;
-  $("liveBtn").style.display = on ? "none" : "block";
-}
-function mintaGambar(){
-  if (gambarUlang) return;
-  gambarUlang = true;
-  requestAnimationFrame(() => { gambarUlang = false; drawOverlay(); });
-}
-function setPriceRange(center){
-  rangeMin = center - priceSpan / 2;
-  rangeMax = center + priceSpan / 2;
-  const min = rangeMin, max = rangeMax;
-  series.applyOptions({
-    autoscaleInfoProvider: () => ({
-      priceRange: { minValue: min, maxValue: max },
-      margins: { above: 0, below: 0 }
-    })
-  });
-  mintaGambar();
-}
-function defaultSpan(){
-  if (bars.length < 30) return 20;
-  const r = bars.slice(-100);
-  const harga = r[r.length-1].close;
-  const highs = r.map(b => b.high).sort((a,b) => a-b);
-  const lows  = r.map(b => b.low).sort((a,b) => a-b);
-  const atas  = highs[Math.floor(highs.length * 0.95)];
-  const bawah = lows[Math.floor(lows.length * 0.05)];
-  let span = (atas - bawah) * 1.4;
-  span = Math.min(Math.max(span, harga * 0.001), harga * 0.03);
-  return span || 20;
-}
-function tampilkanAwal(){
-  chart.timeScale().setVisibleLogicalRange({
-    from: Math.max(0, bars.length - 100), to: bars.length + 5 });
-}
-function zoomHarga(faktor){
-  priceSpan = Math.min(Math.max(priceSpan * faktor, 0.0001), 100000);
-  if (rangeMin !== null) setPriceRange((rangeMin + rangeMax) / 2);
-}
-function infoCandle(){
-  if (!bars.length){ $("chartInfo").textContent = ""; return; }
-  const dari = new Date(bars[0].time*1000)
-    .toLocaleDateString("id-ID", { day:"numeric", month:"short", year:"numeric" });
-  $("chartInfo").textContent = symbol + " · " + timeframe +
-    " · " + bars.length + " candle · dari " + dari;
-}
+ if(modeInst!=="otomatis")return;
+ const set=(id,on)=>{const e=document.querySelector(
+  'input[data-inst="'+id+'"]');if(e)e.checked=!!on};
+ set("smc",zonaTampil().length>0);set("ma24",maData.length>0);
+ set("fvg",fvgs.length>0);
+ set("emas",!!(fibo&&zonaTampil().some(z=>tumpang(z.atas,z.bawah,fibo.emasAtas,fibo.emasBawah))));
+ set("engulfing",engulfings.length>0);set("sr",srLevels.length>0);
+ set("pivot",false);set("fibo",false);}
+function setStatus(s){if(s===lastStatus)return;lastStatus=s;
+ $("marketStatus").textContent=s;
+ $("connectionStatus").innerHTML="Chart: "+(chart?"Aktif":"-")+"<br>Harga live: "+s;}
+function setLive(on){modeLive=on;$("liveBtn").style.display=on?"none":"block"}
+function mintaGambar(){if(gambarUlang)return;gambarUlang=true;
+ requestAnimationFrame(()=>{gambarUlang=false;drawOverlay();});}
+function setPriceRange(c){rangeMin=c-priceSpan/2;rangeMax=c+priceSpan/2;
+ const min=rangeMin,max=rangeMax;
+ series.applyOptions({autoscaleInfoProvider:()=>({
+  priceRange:{minValue:min,maxValue:max},margins:{above:0,below:0}})});
+ mintaGambar();}
+function defaultSpan(){if(bars.length<30)return 20;
+ const r=bars.slice(-100),h=r[r.length-1].close;
+ const hi=r.map(b=>b.high).sort((a,b)=>a-b),lo=r.map(b=>b.low).sort((a,b)=>a-b);
+ let s=(hi[Math.floor(hi.length*.95)]-lo[Math.floor(lo.length*.05)])*1.4;
+ return Math.min(Math.max(s,h*.001),h*.03)||20;}
+function tampilkanAwal(){chart.timeScale().setVisibleLogicalRange(
+ {from:Math.max(0,bars.length-100),to:bars.length+5});}
+function zoomHarga(f){priceSpan=Math.min(Math.max(priceSpan*f,.0001),100000);
+ if(rangeMin!==null)setPriceRange((rangeMin+rangeMax)/2);}
+function infoCandle(){if(!bars.length){$("chartInfo").textContent="";return}
+ $("chartInfo").textContent=symbol+" · "+timeframe+" · "+bars.length+" candle · dari "+
+  new Date(bars[0].time*1000).toLocaleDateString("id-ID",
+  {day:"numeric",month:"short",year:"numeric"});}
 function initChart(){
-  chart = LightweightCharts.createChart($("chart"), {
-    width: $("chart").clientWidth, height: 380,
-    layout:{ background:{color:"#172231"}, textColor:"#aab7c8" },
-    grid:{ vertLines:{color:"#26364a"}, horzLines:{color:"#26364a"} },
-    rightPriceScale:{ borderColor:"#344459", autoScale:true,
-                      scaleMargins:{ top:0.05, bottom:0.05 } },
-    timeScale:{ borderColor:"#344459", timeVisible:true, secondsVisible:false },
-    handleScroll:{ mouseWheel:false, pressedMouseMove:true,
-                   horzTouchDrag:true, vertTouchDrag:false },
-    handleScale:{ mouseWheel:false, pinch:true,
-                  axisPressedMouseMove:{ time:false, price:false } },
-    crosshair:{ mode:0 }
-  });
-  series = chart.addCandlestickSeries({
-    upColor:"#39c99a", downColor:"#e45c68",
-    borderUpColor:"#39c99a", borderDownColor:"#e45c68",
-    wickUpColor:"#39c99a", wickDownColor:"#e45c68",
-    priceFormat:{ type:"price", precision:2, minMove:0.01 }
-  });
-  const el = $("chart");
-  el.addEventListener("wheel", e => {
-    e.preventDefault();
-    zoomHarga(e.deltaY > 0 ? 1.1 : 0.9);
-  }, { passive:false });
-  $("zoomIn").addEventListener("click", () => zoomHarga(0.8));
-  $("zoomOut").addEventListener("click", () => zoomHarga(1.25));
-  let cubitY = null, spanAwal = null;
-  el.addEventListener("touchstart", e => {
-    if (e.touches.length === 2){
-      cubitY = Math.abs(e.touches[0].clientY - e.touches[1].clientY);
-      spanAwal = priceSpan;
-    }
-  }, { passive:true });
-  el.addEventListener("touchmove", e => {
-    if (e.touches.length === 2 && cubitY){
-      const y = Math.abs(e.touches[0].clientY - e.touches[1].clientY);
-      const x = Math.abs(e.touches[0].clientX - e.touches[1].clientX);
-      if (y > x && y > 10){
-        priceSpan = Math.min(Math.max(spanAwal * cubitY / y, 0.0001), 100000);
-        if (rangeMin !== null) setPriceRange((rangeMin + rangeMax) / 2);
-      }
-    }
-  }, { passive:true });
-  el.addEventListener("touchend", () => { cubitY = null; });
-  const jari = new Map();
-  let geser = null;
-  el.addEventListener("pointerdown", e => {
-    jari.set(e.pointerId, { x:e.clientX, y:e.clientY });
-    if (jari.size === 1 && rangeMin !== null){
-      const rect = el.getBoundingClientRect();
-      geser = { x0:e.clientX, y0:e.clientY,
-        tengah0:(rangeMin + rangeMax) / 2, span0:priceSpan,
-        diSumbu: (e.clientX - rect.left) > rect.width - 75, aktif:false };
-    } else geser = null;
-  });
-  el.addEventListener("pointermove", e => {
-    if (!jari.has(e.pointerId)) return;
-    jari.set(e.pointerId, { x:e.clientX, y:e.clientY });
-    if (!geser || jari.size !== 1) return;
-    const dx = e.clientX - geser.x0, dy = e.clientY - geser.y0;
-    if (!geser.aktif && Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx) * 1.2)
-      geser.aktif = true;
-    if (!geser.aktif) return;
-    setLive(false);
-    if (geser.diSumbu){
-      priceSpan = Math.min(Math.max(geser.span0 * Math.exp(dy / 160), 0.0001), 100000);
-      setPriceRange(geser.tengah0);
-    } else setPriceRange(geser.tengah0 + dy * geser.span0 / el.clientHeight);
-  });
-  const lepas = e => { jari.delete(e.pointerId); if (!jari.size) geser = null; };
-  el.addEventListener("pointerup", lepas);
-  el.addEventListener("pointercancel", lepas);
-  chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
-    mintaGambar();
-    if (r && r.to < bars.length - 2) setLive(false);
-  });
-  $("liveBtn").addEventListener("click", () => {
-    setLive(true); rencanaRR = null; series.setMarkers([]);
-    tampilkanAwal();
-    if (bars.length){ priceSpan = defaultSpan(); setPriceRange(hargaKini()); }
-    infoCandle(); mintaGambar();
-  });
-  window.addEventListener("resize", () => {
-    chart.applyOptions({ width:$("chart").clientWidth });
-    mintaGambar();
-  });
-}
+ chart=LightweightCharts.createChart($("chart"),{width:$("chart").clientWidth,height:380,
+  layout:{background:{color:"#172231"},textColor:"#aab7c8"},
+  grid:{vertLines:{color:"#26364a"},horzLines:{color:"#26364a"}},
+  rightPriceScale:{borderColor:"#344459"},
+  timeScale:{borderColor:"#344459",timeVisible:true},
+  handleScroll:{mouseWheel:false,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},
+  handleScale:{mouseWheel:false,pinch:true,axisPressedMouseMove:{time:false,price:false}}});
+ series=chart.addCandlestickSeries({upColor:"#39c99a",downColor:"#e45c68",
+  borderUpColor:"#39c99a",borderDownColor:"#e45c68",
+  wickUpColor:"#39c99a",wickDownColor:"#e45c68"});
+ const el=$("chart");
+ el.addEventListener("wheel",e=>{e.preventDefault();
+  zoomHarga(e.deltaY>0?1.1:.9);},{passive:false});
+ $("zoomIn").onclick=()=>zoomHarga(.8);$("zoomOut").onclick=()=>zoomHarga(1.25);
+ const jari=new Map();let geser=null;
+ el.addEventListener("pointerdown",e=>{jari.set(e.pointerId,1);
+  if(jari.size===1&&rangeMin!==null){const r=el.getBoundingClientRect();
+   geser={x0:e.clientX,y0:e.clientY,t0:(rangeMin+rangeMax)/2,s0:priceSpan,
+    sumbu:e.clientX-r.left>r.width-75,aktif:false};}else geser=null;});
+ el.addEventListener("pointermove",e=>{if(!geser||jari.size!==1)return;
+  const dx=e.clientX-geser.x0,dy=e.clientY-geser.y0;
+  if(!geser.aktif&&Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)*1.2)geser.aktif=true;
+  if(!geser.aktif)return;setLive(false);
+  if(geser.sumbu){priceSpan=Math.min(Math.max(geser.s0*Math.exp(dy/160),.0001),100000);
+   setPriceRange(geser.t0);}
+  else setPriceRange(geser.t0+dy*geser.s0/el.clientHeight);});
+ const lepas=e=>{jari.delete(e.pointerId);if(!jari.size)geser=null};
+ el.addEventListener("pointerup",lepas);el.addEventListener("pointercancel",lepas);
+ chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{
+  mintaGambar();if(r&&r.to<bars.length-2)setLive(false);});
+ $("liveBtn").onclick=()=>{setLive(true);rencanaRR=null;series.setMarkers([]);
+  tampilkanAwal();if(bars.length){priceSpan=defaultSpan();setPriceRange(hargaKini());}
+  infoCandle();mintaGambar();};
+ window.addEventListener("resize",()=>{
+  chart.applyOptions({width:$("chart").clientWidth});mintaGambar();});}
 function drawOverlay(){
-  const cv = $("overlay"), box = $("chart");
-  if (!chart || !bars.length) return;
-  const W = box.clientWidth, H = box.clientHeight, dpr = window.devicePixelRatio || 1;
-  if (cv.width !== W*dpr || cv.height !== H*dpr){
-    cv.width = W*dpr; cv.height = H*dpr;
-    cv.style.width = W+"px"; cv.style.height = H+"px";
-  }
-  const ctx = cv.getContext("2d");
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.clearRect(0,0,W,H);
-  ctx.font = "bold 10px Arial";
-  const kanan = W - (chart.priceScale("right").width() || 60);
-  const Y = p => series.priceToCoordinate(p);
-  const X = t => chart.timeScale().timeToCoordinate(t);
-  const tampil = zonaTampil();
-  const labelTerpakai = [], antrianLabel = [];
-  function kotak(tMulai, atas, bawah, isi, garis, putus, tebal){
-    const y1 = Y(atas), y2 = Y(bawah);
-    if (y1 === null || y2 === null || y2 < 0 || y1 > H - 25) return null;
-    let x1 = X(tMulai);
-    if (x1 === null || x1 < 0) x1 = 0;
-    x1 = Math.min(x1, kanan);
-    if (kanan <= x1) return null;
-    if (isi){ ctx.fillStyle = isi; ctx.fillRect(x1, y1, kanan-x1, Math.max(2, y2-y1)); }
-    ctx.strokeStyle = garis; ctx.lineWidth = tebal || 1;
-    ctx.setLineDash(putus ? [5,4] : []);
-    ctx.strokeRect(x1, y1, kanan-x1, Math.max(2, y2-y1));
-    ctx.setLineDash([]);
-    return { x1, x2:kanan, y1, y2 };
-  }
-  function label(x, y, teks, warna){
-    if (y >= -10 && y <= H - 25) antrianLabel.push({ x, y, teks, warna });
-  }
-  function gambarSemuaLabel(){
-    antrianLabel.forEach(L => {
-      const w = ctx.measureText(L.teks).width + 12;
-      let x = Math.max(2, Math.min(L.x, kanan - w - 2));
-      let y = Math.max(2, Math.min(L.y, H - 42));
-      let geser = 0;
-      while (labelTerpakai.some(b =>
-          x < b.x + b.w && x + w > b.x && y < b.y + 17 && y + 17 > b.y) && geser < 6){
-        y += 19; geser++;
-        if (y > H - 42) y = 2;
-      }
-      labelTerpakai.push({ x, y, w });
-      ctx.fillStyle = L.warna;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(x, y, w, 17, 4); else ctx.rect(x, y, w, 17);
-      ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.fillText(L.teks, x+6, y+12);
-    });
-  }
-  function labelSumbu(p, warna, teks){
-    const y = Y(p);
-    if (y === null || y < 0 || y > H-25) return;
-    ctx.strokeStyle = warna; ctx.lineWidth = 1;
-    ctx.setLineDash([5,4]);
-    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(kanan,y); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = warna;
-    ctx.fillRect(kanan+1, y-8, W-kanan-1, 16);
-    ctx.fillStyle = "#fff";
-    ctx.fillText(teks, kanan+4, y+3);
-  }
-  if (fibo){
-    if (inst("emas"))
-      kotak(fibo.tMulai, fibo.emasAtas, fibo.emasBawah,
-            "rgba(229,184,92,0.12)", "rgba(229,184,92,0.55)", false, 1);
-    if (inst("fibo"))
-      fibo.level.forEach(l => {
-        const y = Y(l.harga);
-        if (y === null || y < 0 || y > H-25) return;
-        ctx.strokeStyle = "rgba(170,183,200,0.45)"; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(kanan,y); ctx.stroke();
-        ctx.fillStyle = "#aab7c8";
-        ctx.fillText(l.nama + " " + fmt(l.harga), 6, y-3);
-      });
-  }
-  if (inst("smc"))
-    tampil.forEach(z => {
-      const merah = jenisEfektif(z) === "SUPPLY";
-      const lawan = trenStruktur !== 0 &&
-        ((merah && trenStruktur > 0) || (!merah && trenStruktur < 0));
-      z._lawan = lawan;
-      let isi, garis, putus;
-      if (z.tembus){ isi = "rgba(113,132,155,0.10)"; garis = "#71849b"; putus = true; }
-      else if (lawan){ isi = "rgba(229,184,92,0.10)"; garis = "#e5b85c"; putus = true; }
-      else {
-        isi = merah ? "rgba(228,92,104,0.18)" : "rgba(57,201,154,0.18)";
-        garis = merah ? "#e45c68" : "#39c99a"; putus = false;
-      }
-      z._kotak = kotak(bars[z.idxAsal].time, z.atas, z.bawah, isi, garis, putus, 1.2);
-    });
-  if (inst("fvgseparuh") || inst("fvgtanpa"))
-    fvgs.forEach(f => {
-      const merah = f.jenis === "SUPPLY";
-      const isi = inst("fvgtanpa") ? null
-        : (merah ? "rgba(228,92,104,0.22)" : "rgba(57,201,154,0.22)");
-      const r = kotak(f.time, f.atas, f.bawah, isi,
-                      merah ? "#e45c68" : "#39c99a", true, 1);
-      if (!r) return;
-      if (inst("fvgseparuh") && !inst("fvgtanpa")){
-        const ym = (r.y1 + r.y2) / 2;
-        ctx.strokeStyle = merah ? "#e45c68" : "#39c99a";
-        ctx.setLineDash([4,4]);
-        ctx.beginPath(); ctx.moveTo(r.x1, ym); ctx.lineTo(kanan, ym); ctx.stroke();
-        ctx.setLineDash([]);
-      }
-      label(r.x1 + 4, r.y1 + 2, "FVG", merah ? "#c93a47" : "#1e8067");
-    });
-  if (inst("smc") && inst("bodyob"))
-    tampil.filter(z => !z.tembus).forEach(z => {
-      const merah = z.jenis === "SUPPLY", asal = bars[z.idxAsal];
-      const ro = kotak(asal.time, Math.max(asal.open, asal.close),
-            Math.min(asal.open, asal.close),
-            merah ? "rgba(228,92,104,0.38)" : "rgba(57,201,154,0.38)",
-            merah ? "#e45c68" : "#39c99a", false, 1);
-      if (ro) label(ro.x1 + 4, ro.y1 - 19, "OB", merah ? "#c93a47" : "#1e8067");
-    });
-  if (inst("smc"))
-    tampil.forEach(z => {
-      if (!z._kotak) return;
-      const merah = jenisEfektif(z) === "SUPPLY";
-      label(z._kotak.x1 + 4, merah ? z._kotak.y1 - 19 : z._kotak.y2 + 3,
-            z.tembus ? (z.jenis === "DEMAND" ? "Flip jadi Supply" : "Flip jadi Demand")
-              : (merah ? "Supply" : "Area Demand") + " · " +
-                (z._lawan ? "lawan tren" : "searah tren"),
-            z.tembus ? "#40536a" : merah ? "#c93a47" : "#1e8067");
-    });
-  if (inst("bingkai") && tampil.length){
-    const z = tampil.slice().sort((a,b) => b.skor - a.skor)[0];
-    let atas = z.atas, bawah = z.bawah;
-    fvgs.forEach(f => {
-      if (tumpang(atas, bawah, f.atas, f.bawah)){
-        atas = Math.max(atas, f.atas); bawah = Math.min(bawah, f.bawah);
-      }
-    });
-    kotak(bars[z.idxAsal].time, atas, bawah, null, "rgba(229,184,92,0.9)", false, 2);
-  }
-  if (inst("ma24") && maData.length > 1){
-    ctx.lineWidth = 2;
-    const titik = maData.slice(-3000);
-    for (let i = 1; i < titik.length; i++){
-      const x1 = X(titik[i-1].time), y1 = Y(titik[i-1].value);
-      const x2 = X(titik[i].time),   y2 = Y(titik[i].value);
-      if (x1 === null || x2 === null || y1 === null || y2 === null) continue;
-      if (x2 < 0 || x1 > kanan) continue;
-      ctx.strokeStyle = titik[i].close >= titik[i].value ? "#c9a227" : "#e45c68";
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    }
-  }
-  struktur.slice(-2).forEach(c => {
-    const y = Y(c.harga);
-    let x2 = X(c.time), x1 = X(c.swingTime);
-    if (y === null || x2 === null || x2 < 0) return;
-    if (x1 === null || x1 < 0) x1 = 0;
-    x2 = Math.min(x2, kanan);
-    ctx.strokeStyle = "rgba(170,183,200,0.85)"; ctx.lineWidth = 1;
-    ctx.setLineDash([4,3]);
-    ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
-    ctx.setLineDash([]);
-    label(x2 - 44, c.naik ? y + 3 : y - 20, "Break", "#40536a");
-  });
-  if (inst("engulfing"))
-    engulfings.forEach(e => {
-      const x = X(e.time), y = Y(e.naik ? e.bawah : e.atas);
-      if (x === null || y === null || x < 0 || x > kanan) return;
-      const cy = e.naik ? y + 12 : y - 12;
-      ctx.beginPath(); ctx.arc(x, cy, 7, 0, Math.PI * 2);
-      ctx.fillStyle = e.naik ? "rgba(57,201,154,0.9)" : "rgba(228,92,104,0.9)";
-      ctx.fill();
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.fillText("E", x - 3, cy + 3);
-    });
-  srLevels.forEach(s => {
-    if (s.jenis === "S" && !inst("support")) return;
-    if (s.jenis === "R" && !inst("resistance")) return;
-    labelSumbu(s.harga, s.jenis === "S" ? "#1e8067" : "#c93a47",
-               s.jenis + " " + fmt(s.harga));
-  });
-  if (inst("pivot") && pivotPP)
-    labelSumbu(pivotPP, "#b96f1e", "PP " + fmt(pivotPP));
-  if (rencanaRR){
-    const r = rencanaRR;
-    const x1 = kanan * 0.34, x2 = kanan * 0.94;
-    const yE = Y(r.entry), ySL = Y(r.sl), yTP = Y(r.tp);
-    if (yE !== null && ySL !== null && yTP !== null){
-      ctx.fillStyle = "rgba(57,201,154,0.20)";
-      ctx.fillRect(x1, Math.min(yE, yTP), x2 - x1, Math.abs(yTP - yE));
-      ctx.strokeStyle = "#1e8067"; ctx.lineWidth = 1.5;
-      ctx.strokeRect(x1, Math.min(yE, yTP), x2 - x1, Math.abs(yTP - yE));
-      ctx.fillStyle = "rgba(228,92,104,0.20)";
-      ctx.fillRect(x1, Math.min(yE, ySL), x2 - x1, Math.abs(ySL - yE));
-      ctx.strokeStyle = "#c93a47";
-      ctx.strokeRect(x1, Math.min(yE, ySL), x2 - x1, Math.abs(ySL - yE));
-      ctx.strokeStyle = "#101a28"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(x1, yE); ctx.lineTo(x2, yE); ctx.stroke();
-      const tengahX = (x1 + x2) / 2;
-      const pipTP = Math.round(Math.abs(r.tp - r.entry) / pipSize());
-      const pipSL = Math.round(Math.abs(r.entry - r.sl) / pipSize());
-      const rasio = Math.abs(r.tp - r.entry) / Math.abs(r.entry - r.sl);
-      label(tengahX - 34, Math.min(yE, yTP) + 6, "TP " + pipTP + " pip", "#1e8067");
-      label(tengahX - 62, yE - 9,
-            "Entry · TP:SL " + rasio.toFixed(1).replace(".", ","), "#101a28");
-      label(tengahX - 34, Math.max(yE, ySL) - 24, "SL " + pipSL + " pip", "#c93a47");
-      const tagSumbu = (p, warna, teks) => {
-        const y = Y(p);
-        if (y === null || y < 0 || y > H - 25) return;
-        ctx.fillStyle = warna;
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(kanan + 2, y - 9, W - kanan - 3, 18, 5);
-        else ctx.rect(kanan + 2, y - 9, W - kanan - 3, 18);
-        ctx.fill();
-        ctx.fillStyle = "#fff";
-        ctx.fillText(teks, kanan + 6, y + 4);
-      };
-      tagSumbu(r.tp, "#1e8067", "TP " + fmt(r.tp));
-      tagSumbu(r.entry, "#101a28", "E " + fmt(r.entry));
-      tagSumbu(r.sl, "#c93a47", "SL " + fmt(r.sl));
-    }
-  }
-  gambarSemuaLabel();
-}
-let dbJanji = null;
-function bukaDB(){
-  if (!dbJanji) dbJanji = new Promise((selesai, gagal) => {
-    const req = indexedDB.open("trading-analyzer", 1);
-    req.onupgradeneeded = () => req.result.createObjectStore("candle");
-    req.onsuccess = () => selesai(req.result);
-    req.onerror = () => gagal(req.error);
-  });
-  return dbJanji;
-}
-const cacheKey = () => "bars2_" + symbol + "_" + timeframe;
-async function loadCache(){
-  try {
-    const db = await bukaDB();
-    return await new Promise(selesai => {
-      const req = db.transaction("candle").objectStore("candle").get(cacheKey());
-      req.onsuccess = () => selesai(req.result || []);
-      req.onerror = () => selesai([]);
-    });
-  } catch(e){ return []; }
-}
-async function saveCache(){
-  try {
-    const db = await bukaDB();
-    db.transaction("candle", "readwrite").objectStore("candle")
-      .put(bars.slice(-TARGET[timeframe]), cacheKey());
-  } catch(e){}
-}
+ const cv=$("overlay"),box=$("chart");if(!chart||!bars.length)return;
+ const W=box.clientWidth,H=box.clientHeight,dpr=window.devicePixelRatio||1;
+ if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr;
+  cv.style.width=W+"px";cv.style.height=H+"px";}
+ const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.clearRect(0,0,W,H);ctx.font="bold 10px Arial";
+ const kanan=W-(chart.priceScale("right").width()||60);
+ const Y=p=>series.priceToCoordinate(p),X=t=>chart.timeScale().timeToCoordinate(t);
+ const tampil=zonaTampil(),antri=[];
+ function kotak(t,atas,bawah,isi,garis,putus){
+  const y1=Y(atas),y2=Y(bawah);
+  if(y1===null||y2===null||y2<0||y1>H-25)return null;
+  let x1=X(t);if(x1===null||x1<0)x1=0;x1=Math.min(x1,kanan);
+  if(kanan<=x1)return null;
+  if(isi){ctx.fillStyle=isi;ctx.fillRect(x1,y1,kanan-x1,Math.max(2,y2-y1));}
+  ctx.strokeStyle=garis;ctx.lineWidth=1.2;ctx.setLineDash(putus?[5,4]:[]);
+  ctx.strokeRect(x1,y1,kanan-x1,Math.max(2,y2-y1));ctx.setLineDash([]);
+  return{x1,y1,y2};}
+ function label(x,y,teks,warna){if(y>=-10&&y<=H-25)antri.push({x,y,teks,warna})}
+ function gambarLabel(){const pakai=[];
+  antri.forEach(L=>{const w=ctx.measureText(L.teks).width+12;
+   let x=Math.max(2,Math.min(L.x,kanan-w-2)),y=Math.max(2,Math.min(L.y,H-42)),g=0;
+   while(pakai.some(b=>x<b.x+b.w&&x+w>b.x&&y<b.y+17&&y+17>b.y)&&g<6){
+    y+=19;g++;if(y>H-42)y=2;}
+   pakai.push({x,y,w});ctx.fillStyle=L.warna;ctx.beginPath();
+   if(ctx.roundRect)ctx.roundRect(x,y,w,17,4);else ctx.rect(x,y,w,17);
+   ctx.fill();ctx.fillStyle="#fff";ctx.fillText(L.teks,x+6,y+12);});}
+ if(fibo&&inst("emas"))kotak(fibo.tMulai,fibo.emasAtas,fibo.emasBawah,
+  "rgba(229,184,92,.12)","rgba(229,184,92,.55)",false);
+ if(fibo&&inst("fibo"))fibo.level.forEach(l=>{const y=Y(l.harga);
+  if(y===null||y<0||y>H-25)return;ctx.strokeStyle="rgba(170,183,200,.45)";
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(kanan,y);ctx.stroke();
+  ctx.fillStyle="#aab7c8";ctx.fillText(l.nama+" "+fmt(l.harga),6,y-3);});
+ if(inst("smc"))tampil.forEach(z=>{
+  const merah=jenisEfektif(z)==="SUPPLY";
+  const lawan=trenStruktur!==0&&((merah&&trenStruktur>0)||(!merah&&trenStruktur<0));
+  z._lawan=lawan;let isi,garis,putus;
+  if(z.tembus){isi="rgba(113,132,155,.10)";garis="#71849b";putus=true;}
+  else if(lawan){isi="rgba(229,184,92,.10)";garis="#e5b85c";putus=true;}
+  else{isi=merah?"rgba(228,92,104,.18)":"rgba(57,201,154,.18)";
+   garis=merah?"#e45c68":"#39c99a";putus=false;}
+  z._kotak=kotak(bars[z.idxAsal].time,z.atas,z.bawah,isi,garis,putus);});
+ if(inst("fvg"))fvgs.forEach(f=>{const merah=f.jenis==="SUPPLY";
+  const r=kotak(f.time,f.atas,f.bawah,
+   merah?"rgba(228,92,104,.22)":"rgba(57,201,154,.22)",
+   merah?"#e45c68":"#39c99a",true);
+  if(r)label(r.x1+4,r.y1+2,"FVG",merah?"#c93a47":"#1e8067");});
+ if(inst("smc"))tampil.forEach(z=>{if(!z._kotak)return;
+  const merah=jenisEfektif(z)==="SUPPLY";
+  label(z._kotak.x1+4,merah?z._kotak.y1-19:z._kotak.y2+3,
+   z.tembus?(z.jenis==="DEMAND"?"Flip jadi Supply":"Flip jadi Demand")
+   :(merah?"Supply":"Area Demand")+" · "+(z._lawan?"lawan tren":"searah tren"),
+   z.tembus?"#40536a":merah?"#c93a47":"#1e8067");});
+ if(inst("ma24")&&maData.length>1){ctx.lineWidth=2;
+  const t=maData.slice(-3000);
+  for(let i=1;i<t.length;i++){const x1=X(t[i-1].time),y1=Y(t[i-1].value),
+   x2=X(t[i].time),y2=Y(t[i].value);
+   if(x1===null||x2===null||y1===null||y2===null||x2<0||x1>kanan)continue;
+   ctx.strokeStyle=t[i].close>=t[i].value?"#c9a227":"#e45c68";
+   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}}
+ struktur.slice(-2).forEach(c=>{const y=Y(c.harga);
+  let x2=X(c.time),x1=X(c.swingTime);
+  if(y===null||x2===null||x2<0)return;if(x1===null||x1<0)x1=0;
+  x2=Math.min(x2,kanan);ctx.strokeStyle="rgba(170,183,200,.85)";
+  ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);
+  ctx.stroke();ctx.setLineDash([]);
+  label(x2-44,c.naik?y+3:y-20,"Break","#40536a");});
+ if(inst("engulfing"))engulfings.forEach(e=>{
+  const x=X(e.time),y=Y(e.naik?e.bawah:e.atas);
+  if(x===null||y===null||x<0||x>kanan)return;
+  const cy=e.naik?y+12:y-12;ctx.beginPath();ctx.arc(x,cy,7,0,7);
+  ctx.fillStyle=e.naik?"#39c99a":"#e45c68";ctx.fill();
+  ctx.fillStyle="#fff";ctx.fillText("E",x-3,cy+3);});
+ if(inst("sr"))srLevels.forEach(s=>{const y=Y(s.harga);
+  if(y===null||y<0||y>H-25)return;
+  ctx.strokeStyle=s.jenis==="S"?"#1e8067":"#c93a47";ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(kanan,y);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=s.jenis==="S"?"#1e8067":"#c93a47";
+  ctx.fillRect(kanan+1,y-8,W-kanan-1,16);ctx.fillStyle="#fff";
+  ctx.fillText(s.jenis+" "+fmt(s.harga),kanan+4,y+3);});
+ if(inst("pivot")&&pivotPP){const y=Y(pivotPP);
+  if(y!==null&&y>=0&&y<=H-25){ctx.strokeStyle="#b96f1e";ctx.setLineDash([5,4]);
+   ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(kanan,y);ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle="#b96f1e";ctx.fillRect(kanan+1,y-8,W-kanan-1,16);
+   ctx.fillStyle="#fff";ctx.fillText("PP "+fmt(pivotPP),kanan+4,y+3);}}
+ if(rencanaRR){const r=rencanaRR,x1=kanan*.34,x2=kanan*.94;
+  const yE=Y(r.entry),ySL=Y(r.sl),yTP=Y(r.tp);
+  if(yE!==null&&ySL!==null&&yTP!==null){
+   ctx.setLineDash(r.rencana?[6,4]:[]);
+   ctx.fillStyle="rgba(57,201,154,.20)";
+   ctx.fillRect(x1,Math.min(yE,yTP),x2-x1,Math.abs(yTP-yE));
+   ctx.strokeStyle="#1e8067";ctx.lineWidth=1.5;
+   ctx.strokeRect(x1,Math.min(yE,yTP),x2-x1,Math.abs(yTP-yE));
+   ctx.fillStyle="rgba(228,92,104,.20)";
+   ctx.fillRect(x1,Math.min(yE,ySL),x2-x1,Math.abs(ySL-yE));
+   ctx.strokeStyle="#c93a47";
+   ctx.strokeRect(x1,Math.min(yE,ySL),x2-x1,Math.abs(ySL-yE));
+   ctx.setLineDash([]);
+   ctx.strokeStyle="#101a28";ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(x1,yE);ctx.lineTo(x2,yE);ctx.stroke();
+   const tx=(x1+x2)/2;
+   const pipTP=Math.round(Math.abs(r.tp-r.entry)/pipSize());
+   const pipSL=Math.round(Math.abs(r.entry-r.sl)/pipSize());
+   const rasio=Math.abs(r.tp-r.entry)/Math.abs(r.entry-r.sl);
+   label(tx-34,Math.min(yE,yTP)+6,"TP "+pipTP+" pip","#1e8067");
+   label(tx-72,yE-9,(r.rencana?"Rencana":"Entry")+" · TP:SL "+
+    rasio.toFixed(1).replace(".",","),"#101a28");
+   label(tx-34,Math.max(yE,ySL)-24,"SL "+pipSL+" pip","#c93a47");
+   const tag=(p,warna,teks)=>{const y=Y(p);
+    if(y===null||y<0||y>H-25)return;ctx.fillStyle=warna;ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(kanan+2,y-9,W-kanan-3,18,5);
+    else ctx.rect(kanan+2,y-9,W-kanan-3,18);
+    ctx.fill();ctx.fillStyle="#fff";ctx.fillText(teks,kanan+6,y+4);};
+   tag(r.tp,"#1e8067","TP "+fmt(r.tp));
+   tag(r.entry,"#101a28","E "+fmt(r.entry));
+   tag(r.sl,"#c93a47","SL "+fmt(r.sl));}}
+ gambarLabel();}
+let dbJanji=null;
+function bukaDB(){if(!dbJanji)dbJanji=new Promise((ok,gagal)=>{
+ const q=indexedDB.open("trading-analyzer",1);
+ q.onupgradeneeded=()=>q.result.createObjectStore("candle");
+ q.onsuccess=()=>ok(q.result);q.onerror=()=>gagal(q.error);});return dbJanji;}
+const cacheKey=()=>"bars2_"+symbol+"_"+timeframe;
+async function loadCache(){try{const db=await bukaDB();
+ return await new Promise(ok=>{const q=db.transaction("candle")
+  .objectStore("candle").get(cacheKey());
+  q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([]);});}
+ catch(e){return[]}}
+async function saveCache(){try{const db=await bukaDB();
+ db.transaction("candle","readwrite").objectStore("candle")
+ .put(bars.slice(-TARGET[timeframe]),cacheKey());}catch(e){}}
 function saringDatar(daftar){
-  if (symbol === "BTCUSD") return daftar;
-  let hasil = daftar.filter(b => {
-    const d = new Date(b.time * 1000);
-    const hari = d.getUTCDay(), jam = d.getUTCHours();
-    if (hari === 6) return false;
-    if (hari === 0 && jam < 21) return false;
-    if (hari === 5 && jam >= 22) return false;
-    return true;
-  });
-  if (hasil.length < 20) return hasil;
-  const jendela = Math.min(60, Math.max(8, Math.round(7200 / TF[timeframe][1])));
-  const diam = hasil.map((b, i) =>
-    Math.abs(b.close - b.open) <= b.close * 0.00002 ||
-    (i > 0 && b.close === hasil[i-1].close));
-  const libur = new Array(hasil.length).fill(false);
-  let jumlahDiam = 0;
-  for (let i = 0; i < hasil.length; i++){
-    if (diam[i]) jumlahDiam++;
-    if (i >= jendela && diam[i - jendela]) jumlahDiam--;
-    if (i >= jendela - 1 && jumlahDiam >= jendela * 0.75)
-      for (let j = i - jendela + 1; j <= i; j++) libur[j] = true;
-  }
-  return hasil.filter((b, i) => !libur[i]);
-}
-function mergeBars(incoming){
-  const map = new Map(bars.map(b => [b.time, b]));
-  incoming.forEach(b => map.set(b.time, b));
-  bars = saringDatar([...map.values()].sort((a,b) => a.time - b.time));
-  if (bars.length > TARGET[timeframe]) bars = bars.slice(-TARGET[timeframe]);
-}
-async function ambilBarsBiQuote(sym, interval){
-  const res = await fetch(`${API}/api/${sym}/ohlc?interval=${interval}&limit=500`);
-  if (!res.ok) throw new Error("HTTP " + res.status);
-  const data = await res.json();
-  return (data.bars || []).map(b => ({
-    time: Math.floor(new Date(b.openTime).getTime()/1000),
-    open:+b.open, high:+b.high, low:+b.low, close:+b.close
-  })).filter(b => isFinite(b.close));
-}
-async function ambilPotongTwelve(sym, tf, sebelum){
-  const key = ambilKey();
-  if (!key) throw new Error("Key belum diisi");
-  let url = TWELVE + "/time_series" +
-    "?symbol=" + encodeURIComponent(SIMBOL_TWELVE[sym]) +
-    "&interval=" + TF_TWELVE[tf] + "&outputsize=5000&timezone=UTC" +
-    "&apikey=" + encodeURIComponent(key);
-  if (sebelum){
-    const tgl = new Date(sebelum*1000).toISOString().slice(0,19).replace("T", " ");
-    url += "&end_date=" + encodeURIComponent(tgl);
-  }
-  const res = await fetch(url);
-  const data = await res.json();
-  if (data.status === "error" || !data.values)
-    throw new Error(data.message || "Twelve Data menolak");
-  return data.values.map(v => {
-    const teks = v.datetime.includes(" ")
-      ? v.datetime.replace(" ", "T") + "Z"
-      : v.datetime + "T00:00:00Z";
-    return { time: Math.floor(new Date(teks).getTime()/1000),
-      open:+v.open, high:+v.high, low:+v.low, close:+v.close };
-  }).filter(b => isFinite(b.close) && isFinite(b.time)).reverse();
-}
-async function loadHistory(giliran){
-  loading = true;
-  const sym = symbol, tf = timeframe;
-  const masihSama = () =>
-    (giliran === undefined || giliran === muatKe) && sym === symbol && tf === timeframe;
-  try {
-    let sumber = "";
-    if (ambilKey()){
-      try {
-        const target = TARGET[tf];
-        setStatus("Mengambil history... " + bars.length + " / " + target + " candle");
-        mergeBars(await ambilPotongTwelve(sym, tf));
-        if (!masihSama()) return;
-        series.setData(bars); tampilkanAwal(); infoCandle();
-        priceSpan = defaultSpan(); setPriceRange(hargaKini());
-        let percobaan = 0;
-        while (bars.length < target && percobaan < 20){
-          percobaan++;
-          const sebelum = bars[0].time - 1;
-          setStatus("Mengambil history... " + bars.length + " / " + target + " candle");
-          const potong = await ambilPotongTwelve(sym, tf, sebelum);
-          if (!masihSama()) return;
-          const awalLama = bars[0].time;
-          mergeBars(potong);
-          if (bars[0].time >= awalLama) break;
-          series.setData(bars); tampilkanAwal(); infoCandle(); saveCache();
-          await new Promise(r => setTimeout(r, 300));
-        }
-        sumber = "History Twelve Data: " + bars.length + " candle";
-      } catch(e){ if (masihSama()) setStatus("Twelve Data gagal: " + e.message); }
-    }
-    if (!bars.length){
-      mergeBars(await ambilBarsBiQuote(sym, TF[tf][0]));
-      sumber = ambilKey() ? "Pakai cadangan BiQuote" : "Key belum diisi, pakai BiQuote";
-    }
-    if (!masihSama()) return;
-    series.setData(bars); saveCache();
-    if (bars.length){
-      setLive(true); tampilkanAwal();
-      priceSpan = defaultSpan(); setPriceRange(hargaKini());
-      $("price").textContent = fmt(hargaKini());
-      infoCandle();
-    }
-    setStatus(sumber);
-    runAnalysis();
-  } catch(e){
-    if (sym === symbol) setStatus("Gagal muat candle: " + e.message);
-  } finally { loading = false; }
-}
-async function loadAux(sym){
-  try {
-    const d1 = await ambilBarsBiQuote(sym, "1d");
-    if (sym !== symbol || d1.length < 2) return;
-    const kemarin = d1[d1.length-2];
-    pivotPP = (kemarin.high + kemarin.low + kemarin.close) / 3;
-    mintaGambar();
-  } catch(e){}
-}
+ if(symbol==="BTCUSD")return daftar;
+ let hasil=daftar.filter(b=>{const d=new Date(b.time*1000);
+  const hari=d.getUTCDay(),jam=d.getUTCHours();
+  return hari!==6&&!(hari===0&&jam<21)&&!(hari===5&&jam>=22);});
+ if(hasil.length<20)return hasil;
+ const j=Math.min(60,Math.max(8,Math.round(7200/TF[timeframe][1])));
+ const diam=hasil.map((b,i)=>Math.abs(b.close-b.open)<=b.close*.00002||
+  (i>0&&b.close===hasil[i-1].close));
+ const libur=new Array(hasil.length).fill(false);let n=0;
+ for(let i=0;i<hasil.length;i++){if(diam[i])n++;
+  if(i>=j&&diam[i-j])n--;
+  if(i>=j-1&&n>=j*.75)for(let k=i-j+1;k<=i;k++)libur[k]=true;}
+ return hasil.filter((b,i)=>!libur[i]);}
+function mergeBars(masuk){const map=new Map(bars.map(b=>[b.time,b]));
+ masuk.forEach(b=>map.set(b.time,b));
+ bars=saringDatar([...map.values()].sort((a,b)=>a.time-b.time));
+ if(bars.length>TARGET[timeframe])bars=bars.slice(-TARGET[timeframe]);}
+async function ambilBiQuote(sym,interval){
+ const res=await fetch(API+"/api/"+sym+"/ohlc?interval="+interval+"&limit=500");
+ if(!res.ok)throw new Error("HTTP "+res.status);
+ const data=await res.json();
+ return(data.bars||[]).map(b=>({time:Math.floor(new Date(b.openTime)/1000),
+  open:+b.open,high:+b.high,low:+b.low,close:+b.close}))
+  .filter(b=>isFinite(b.close));}
+async function ambilTwelve(sym,tf,sebelum){
+ let url=TWELVE+"/time_series?symbol="+encodeURIComponent(SIMBOL_TWELVE[sym])+
+  "&interval="+TF_TWELVE[tf]+"&outputsize=5000&timezone=UTC&apikey="+
+  encodeURIComponent(ambilKey());
+ if(sebelum)url+="&end_date="+encodeURIComponent(
+  new Date(sebelum*1000).toISOString().slice(0,19).replace("T"," "));
+ const data=await(await fetch(url)).json();
+ if(data.status==="error"||!data.values)
+  throw new Error(data.message||"Twelve Data menolak");
+ return data.values.map(v=>({time:Math.floor(new Date(
+   v.datetime.includes(" ")?v.datetime.replace(" ","T")+"Z"
+   :v.datetime+"T00:00:00Z")/1000),
+  open:+v.open,high:+v.high,low:+v.low,close:+v.close}))
+  .filter(b=>isFinite(b.close)&&isFinite(b.time)).reverse();}
+async function loadHistory(giliran){loading=true;
+ const sym=symbol,tf=timeframe;
+ const sama=()=>(giliran===undefined||giliran===muatKe)&&sym===symbol&&tf===timeframe;
+ try{let sumber="";
+  if(ambilKey()){try{const target=TARGET[tf];
+   setStatus("Mengambil history... "+bars.length+" / "+target+" candle");
+   mergeBars(await ambilTwelve(sym,tf));if(!sama())return;
+   series.setData(bars);tampilkanAwal();infoCandle();
+   priceSpan=defaultSpan();setPriceRange(hargaKini());
+   let coba=0;
+   while(bars.length<target&&coba<20){coba++;
+    setStatus("Mengambil history... "+bars.length+" / "+target+" candle");
+    const potong=await ambilTwelve(sym,tf,bars[0].time-1);
+    if(!sama())return;const awal=bars[0].time;mergeBars(potong);
+    if(bars[0].time>=awal)break;
+    series.setData(bars);tampilkanAwal();infoCandle();saveCache();
+    await new Promise(r=>setTimeout(r,300));}
+   sumber="History Twelve Data: "+bars.length+" candle";
+  }catch(e){if(sama())setStatus("Twelve Data gagal: "+e.message);}}
+  if(!bars.length){mergeBars(await ambilBiQuote(sym,TF[tf][0]));
+   sumber=ambilKey()?"Pakai cadangan BiQuote":"Key belum diisi, pakai BiQuote";}
+  if(!sama())return;
+  series.setData(bars);saveCache();
+  if(bars.length){setLive(true);tampilkanAwal();priceSpan=defaultSpan();
+   setPriceRange(hargaKini());$("price").textContent=fmt(hargaKini());infoCandle();}
+  setStatus(sumber);runAnalysis();
+ }catch(e){if(sym===symbol)setStatus("Gagal muat candle: "+e.message);}
+ finally{loading=false;}}
+async function loadAux(sym){try{
+ const d1=await ambilBiQuote(sym,"1d");
+ if(sym!==symbol||d1.length<2)return;
+ const k=d1[d1.length-2];pivotPP=(k.high+k.low+k.close)/3;mintaGambar();
+}catch(e){}}
 function onTick(bid){
-  if (!isFinite(bid) || bid <= 0) return;
-  if (bars.length && Math.abs(bid - hargaKini()) / hargaKini() > 0.04) return;
-  $("price").textContent = fmt(bid);
-  $("lastUpdate").textContent = new Date().toLocaleTimeString("id-ID");
-  if (!loading && lastStatus.indexOf("Twelve") < 0) setStatus("LIVE · BiQuote");
-  const dur = TF[timeframe][1];
-  const t = Math.floor(Date.now()/1000 / dur) * dur;
-  if (!bars.length){
-    bars = [{ time:t, open:bid, high:bid, low:bid, close:bid }];
-    series.setData(bars);
-    priceSpan = bid * 0.005; setPriceRange(bid);
-    return;
-  }
-  let last = bars[bars.length-1];
-  if (t > last.time && Math.abs(bid - last.close) <= batasDatar() &&
-      Math.abs(last.close - last.open) <= batasDatar()) return;
-  if (t > last.time){
-    last = { time:t, open:last.close, high:Math.max(last.close,bid),
-             low:Math.min(last.close,bid), close:bid };
-    bars.push(last); saveCache(); runAnalysis();
-  } else if (t === last.time) {
-    last.high = Math.max(last.high, bid);
-    last.low  = Math.min(last.low, bid);
-    last.close = bid;
-  } else return;
-  series.update(last);
-  if (modeLive && rangeMin !== null &&
-      (bid > rangeMax - priceSpan*0.1 || bid < rangeMin + priceSpan*0.1))
-    setPriceRange(bid);
-  else mintaGambar();
-}
+ if(!isFinite(bid)||bid<=0)return;
+ if(bars.length&&Math.abs(bid-hargaKini())/hargaKini()>.04)return;
+ $("price").textContent=fmt(bid);
+ $("lastUpdate").textContent=new Date().toLocaleTimeString("id-ID");
+ if(!loading&&lastStatus.indexOf("Twelve")<0)setStatus("LIVE · BiQuote");
+ const dur=TF[timeframe][1],t=Math.floor(Date.now()/1000/dur)*dur;
+ if(!bars.length){bars=[{time:t,open:bid,high:bid,low:bid,close:bid}];
+  series.setData(bars);priceSpan=bid*.005;setPriceRange(bid);return;}
+ let last=bars[bars.length-1];
+ if(t>last.time&&Math.abs(bid-last.close)<=batasDatar()&&
+  Math.abs(last.close-last.open)<=batasDatar())return;
+ if(t>last.time){last={time:t,open:last.close,
+   high:Math.max(last.close,bid),low:Math.min(last.close,bid),close:bid};
+  bars.push(last);saveCache();runAnalysis();}
+ else if(t===last.time){last.high=Math.max(last.high,bid);
+  last.low=Math.min(last.low,bid);last.close=bid;}
+ else return;
+ series.update(last);
+ if(modeLive&&rangeMin!==null&&(bid>rangeMax-priceSpan*.1||
+  bid<rangeMin+priceSpan*.1))setPriceRange(bid);else mintaGambar();}
 async function connect(){
-  connection = new signalR.HubConnectionBuilder()
-    .withUrl(API + "/hubs/tick", {
-      skipNegotiation: true,
-      transport: signalR.HttpTransportType.WebSockets
-    })
-    .withAutomaticReconnect([0,1000,3000,5000,10000])
-    .build();
-  connection.on("ReceiveTick", d => {
-    if (String(d.symbol||"").toUpperCase() !== symbol) return;
-    onTick(Number(d.bid));
-  });
-  connection.onreconnecting(() => setStatus("Terputus, menyambung lagi..."));
-  connection.onreconnected(async () => {
-    await connection.invoke("Subscribe", [symbol]);
-    loadHistory(++muatKe);
-  });
-  connection.onclose(() => {
-    setStatus("Terputus, mencoba lagi...");
-    setTimeout(() => connect().catch(()=>{}), 3000);
-  });
-  await connection.start();
-  await connection.invoke("Subscribe", [symbol]);
-  if (!ambilKey()) setStatus("Terhubung · menunggu tick");
-}
-async function reload(simbolLama){
-  const giliran = ++muatKe;
-  $("symbolTitle").textContent = symbol;
-  $("rekSimbol").textContent = symbol;
-  bars = [];
-  zones = []; fvgs = []; srLevels = []; engulfings = []; struktur = [];
-  trenStruktur = 0; swingsMayor = []; maData = []; emaData = [];
-  fibo = null; pivotPP = null; rencanaRR = null; trenMulti = {};
-  rangeMin = rangeMax = null;
-  priceSpan = symbol === "BTCUSD" ? 600 : 20;
-  setLive(true);
-  series.setData(bars); series.setMarkers([]);
-  $("price").textContent = "-";
-  $("change").textContent = "";
-  $("lastUpdate").textContent = "";
-  infoCandle();
-  $("supplyZones").innerHTML = ""; $("demandZones").innerHTML = "";
-  series.applyOptions({ priceFormat:{ type:"price", precision:digits(),
-                                      minMove:Math.pow(10,-digits()) } });
-  bars = saringDatar(await loadCache());
-  if (bars.length > TARGET[timeframe]) bars = bars.slice(-TARGET[timeframe]);
-  if (giliran !== muatKe) return;
-  if (bars.length){
-    series.setData(bars); tampilkanAwal();
-    priceSpan = defaultSpan(); setPriceRange(hargaKini());
-    $("price").textContent = fmt(hargaKini());
-    infoCandle();
-  }
-  loadAux(symbol);
-  await loadHistory(giliran);
-  if (connection && connection.state === signalR.HubConnectionState.Connected){
-    if (simbolLama && simbolLama !== symbol)
-      await connection.invoke("Unsubscribe", [simbolLama]);
-    await connection.invoke("Subscribe", [symbol]);
-  }
-}
-function detectStructure(){
-  struktur = []; trenStruktur = 0; swingsMayor = [];
-  if (bars.length < 30) return;
-  const A = atr(), swings = [];
-  const mulai = Math.max(5, bars.length - 5000);
-  for (let i = mulai; i < bars.length - 5; i++){
-    const b = bars[i];
-    let tertinggi = true, terendah = true;
-    for (let j = i-5; j <= i+5; j++){
-      if (j === i) continue;
-      if (bars[j].high > b.high) tertinggi = false;
-      if (bars[j].low < b.low) terendah = false;
-    }
-    if (tertinggi) swings.push({ idx:i, konfirmasi:i+5, jenis:"H", harga:b.high, time:b.time });
-    if (terendah) swings.push({ idx:i, konfirmasi:i+5, jenis:"L", harga:b.low, time:b.time });
-  }
-  swingsMayor = swings;
-  let swingHigh = null, swingLow = null;
-  const highs = [], lows = [];
-  let s = 0;
-  for (let i = mulai; i < bars.length; i++){
-    while (s < swings.length && swings[s].konfirmasi <= i){
-      const sw = swings[s++];
-      if (sw.jenis === "H"){ swingHigh = sw; highs.push(sw); }
-      else { swingLow = sw; lows.push(sw); }
-    }
-    const b = bars[i];
-    if (Math.abs(b.close - b.open) <= A * 0.4) continue;
-    if (swingHigh && !swingHigh.tembus && b.close > swingHigh.harga + A * 0.1){
-      struktur.push({ idx:i, time:b.time, swingTime:swingHigh.time,
-                      harga:swingHigh.harga, naik:true });
-      swingHigh.tembus = true;
-    }
-    if (swingLow && !swingLow.tembus && b.close < swingLow.harga - A * 0.1){
-      struktur.push({ idx:i, time:b.time, swingTime:swingLow.time,
-                      harga:swingLow.harga, naik:false });
-      swingLow.tembus = true;
-    }
-  }
-  if (highs.length >= 2 && lows.length >= 2){
-    const hh = highs[highs.length-1].harga > highs[highs.length-2].harga;
-    const hl = lows[lows.length-1].harga > lows[lows.length-2].harga;
-    const lh = highs[highs.length-1].harga < highs[highs.length-2].harga;
-    const ll = lows[lows.length-1].harga < lows[lows.length-2].harga;
-    if (hh && hl) trenStruktur = 1;
-    else if (lh && ll) trenStruktur = -1;
-    else if (hh || hl) trenStruktur = 1;
-    else if (lh || ll) trenStruktur = -1;
-  }
-  struktur = struktur.slice(-6);
-}
-function detectEMA(){
-  emaData = bars.map(() => null);
-  if (bars.length < 24) return;
-  const k = 2 / 25;
-  let ema = bars.slice(0, 24).reduce((s,b) => s + b.close, 0) / 24;
-  emaData[23] = ema;
-  for (let i = 24; i < bars.length; i++){
-    ema = bars[i].close * k + ema * (1 - k);
-    emaData[i] = ema;
-  }
-}
-function detectMA(){
-  maData = [];
-  if (bars.length < 24) return;
-  let jumlah = 0;
-  for (let i = 0; i < bars.length; i++){
-    jumlah += bars[i].close;
-    if (i >= 24) jumlah -= bars[i-24].close;
-    if (i >= 23) maData.push({ time:bars[i].time, value:jumlah/24, close:bars[i].close });
-  }
-}
-function detectFibo(){
-  fibo = null;
-  if (bars.length < 40) return;
-  const potong = bars.slice(-120);
-  let iTinggi = 0, iRendah = 0;
-  potong.forEach((b,i) => {
-    if (b.high > potong[iTinggi].high) iTinggi = i;
-    if (b.low < potong[iRendah].low) iRendah = i;
-  });
-  const tinggi = potong[iTinggi].high, rendah = potong[iRendah].low;
-  const rentang = tinggi - rendah;
-  if (!rentang) return;
-  const naik = iTinggi > iRendah;
-  const levelDi = p => naik ? tinggi - rentang*p : rendah + rentang*p;
-  fibo = {
-    tMulai: potong[Math.min(iTinggi, iRendah)].time, tinggi, rendah,
-    emasAtas: Math.max(levelDi(0.618), levelDi(1)),
-    emasBawah: Math.min(levelDi(0.618), levelDi(1)),
-    level: [0, 0.5, 0.618, 0.786, 1].map(p => ({
-      nama: (p*100).toFixed(p === 0.618 || p === 0.786 ? 1 : 0).replace(".",",") + "%",
-      harga: levelDi(p)
-    }))
-  };
-}
-function detectFVG(){
-  fvgs = [];
-  const semua = [];
-  const mulai = Math.max(2, bars.length - 3000);
-  for (let i = mulai; i < bars.length; i++){
-    const a = bars[i-2], c = bars[i];
-    let f = null;
-    if (c.low > a.high) f = { jenis:"DEMAND", atas:c.low, bawah:a.high, time:a.time };
-    if (c.high < a.low) f = { jenis:"SUPPLY", atas:a.low, bawah:c.high, time:a.time };
-    if (!f) continue;
-    let tertutup = false;
-    for (let j = i+1; j < bars.length; j++){
-      if (f.jenis === "DEMAND" && bars[j].low <= f.bawah){ tertutup = true; break; }
-      if (f.jenis === "SUPPLY" && bars[j].high >= f.atas){ tertutup = true; break; }
-    }
-    if (!tertutup) semua.push(f);
-  }
-  const harga = hargaKini();
-  const nempel = f =>
-    zonaTampil().some(z => z.jenis === f.jenis && tumpang(z.atas, z.bawah, f.atas, f.bawah)) ||
-    (fibo && tumpang(f.atas, f.bawah, fibo.emasAtas, fibo.emasBawah));
-  const layak = semua.filter(nempel);
-  layak.forEach(f => {
-    f.skor = (fibo && tumpang(f.atas, f.bawah, fibo.emasAtas, fibo.emasBawah)) ? 2 : 0;
-    f.skor -= Math.abs((f.atas+f.bawah)/2 - harga) / (priceSpan || 1);
-  });
-  const atasHarga = layak.filter(f => f.bawah > harga).sort((a,b) => b.skor - a.skor)[0];
-  const bawahHarga = layak.filter(f => f.atas < harga).sort((a,b) => b.skor - a.skor)[0];
-  fvgs = [atasHarga, bawahHarga].filter(Boolean);
-}
-function detectZones(){
-  zones = [];
-  if (bars.length < 30 || !swingsMayor.length) return;
-  const harga = hargaKini(), A = atr();
-  const body = b => Math.abs(b.close - b.open);
-  const kandidat = [];
-  const dekat = bars.slice(-500);
-  const rentang = (Math.max(...dekat.map(b=>b.high)) -
-                   Math.min(...dekat.map(b=>b.low))) * 3 || priceSpan * 3;
-  const potong200 = bars.slice(-200);
-  const rangeAtas = Math.max(...potong200.map(b => b.high));
-  const rangeBawah = Math.min(...potong200.map(b => b.low));
-  const rangeLebar = rangeAtas - rangeBawah;
-  const sideways = trenStruktur === 0;
-  swingsMayor.forEach(sw => {
-    if (Math.abs(sw.harga - harga) > rentang) return;
-    const supply = sw.jenis === "H";
-    let idxAsal = -1;
-    for (let i = sw.idx; i >= Math.max(0, sw.idx - 3); i--){
-      const b = bars[i];
-      if (supply && b.close >= b.open){ idxAsal = i; break; }
-      if (!supply && b.close <= b.open){ idxAsal = i; break; }
-    }
-    if (idxAsal < 0) idxAsal = sw.idx;
-    const asal = bars[idxAsal];
-    const sesudah = bars.slice(sw.idx + 1, Math.min(sw.idx + 11, bars.length));
-    if (sesudah.length < 3) return;
-    const pergi = supply
-      ? sw.harga - Math.min(...sesudah.map(b => b.low))
-      : Math.max(...sesudah.map(b => b.high)) - sw.harga;
-    const sebelum = bars.slice(Math.max(0, sw.idx - 10), sw.idx);
-    const rata = sebelum.length
-      ? sebelum.reduce((s,b) => s + body(b), 0) / sebelum.length : 0;
-    if (!rata) return;
-    const kekuatan = pergi / rata;
-    /* Saringan minor: gerakan pergi harus impulsif dan
-       berarti dibanding ATR, bukan ayunan kecil */
-    if (kekuatan <= 3.5) return;
-    if (pergi < A * 1.2) return;
-    if (Math.max(...sesudah.slice(0, 5).map(body)) < rata * 1.8) return;
-    const tinggiMaks = rata * 2.5;
-    let atas, bawah;
-    if (supply){ atas = asal.high; bawah = Math.max(asal.low, atas - tinggiMaks); }
-    else { bawah = asal.low; atas = Math.min(asal.high, bawah + tinggiMaks); }
-    if (atas - bawah < A * 0.25) return;
-    const umur = bars.length - 1 - sw.idx;
-    if (sideways && rangeLebar > 0 && umur < 200){
-      const posisi = ((atas + bawah) / 2 - rangeBawah) / rangeLebar;
-      if (posisi > 0.25 && posisi < 0.75) return;
-    }
-    const peristiwa = struktur.find(e =>
-      e.idx > sw.idx && e.idx <= sw.idx + 25 && e.naik === !supply);
-    const adaFvg = bars.slice(idxAsal, Math.min(idxAsal + 3, bars.length - 2))
-      .some((b, k) => {
-        const j = idxAsal + k;
-        return supply ? bars[j].low > bars[j+2].high : bars[j].high < bars[j+2].low;
-      });
-    if (!peristiwa && !adaFvg) return;
-    let sentuh = 0, idxTembus = -1, diDalam = false;
-    for (let j = sw.idx + 6; j < bars.length; j++){
-      const masuk = bars[j].high >= bawah && bars[j].low <= atas;
-      if (masuk && !diDalam) sentuh++;
-      diDalam = masuk;
-      if (idxTembus < 0 &&
-          ((supply && bars[j].close > atas) || (!supply && bars[j].close < bawah)))
-        idxTembus = j;
-    }
-    const tembus = idxTembus >= 0;
-    /* Umur zona: sentuh 3x selesai, diganti yang fresh */
-    if (!tembus && sentuh >= SENTUH_MAKS) return;
-    if (tembus){
-      /* Flip cuma hidup untuk satu kali retest */
-      let sentuhFlip = 0, diDalamFlip = false, tembusLagi = false;
-      for (let j = idxTembus + 1; j < bars.length; j++){
-        const masuk = bars[j].high >= bawah && bars[j].low <= atas;
-        if (masuk && !diDalamFlip) sentuhFlip++;
-        diDalamFlip = masuk;
-        if ((supply && bars[j].close < bawah) ||
-            (!supply && bars[j].close > atas)) tembusLagi = true;
-      }
-      if (tembusLagi || sentuhFlip >= 2) return;
-      sentuh = sentuhFlip;
-    }
-    if (supply && harga > atas) return;
-    if (!supply && harga < bawah) return;
-    const alasan = [];
-    let skor = Math.min(kekuatan, 8) / 2;
-    alasan.push("Asal dari candle sebelum harga " + (supply ? "turun" : "naik") +
-      " kuat, gerakan pergi " + kekuatan.toFixed(1) + "× body rata-rata.");
-    if (peristiwa){ skor += 3; alasan.push("Menyebabkan Break struktur di " + fmt(peristiwa.harga) + "."); }
-    if (adaFvg){ skor += 2; alasan.push("Ada FVG di dekat area ini."); }
-    if (fibo && tumpang(atas, bawah, fibo.emasAtas, fibo.emasBawah)){
-      skor += 2;
-      alasan.push("Berada di zona emas 61,8–100% Fibo gerakan yang sama, lebih kuat.");
-    }
-    if (!tembus && sentuh === 0) skor += 2;
-    skor -= sentuh * 1.5;
-    alasan.push(tembus
-      ? "Sudah tembus dan berbalik fungsi jadi " + (supply ? "Demand" : "Supply") +
-        ". Pantulan dari area flip sering kuat, apalagi tembusnya impulsif."
-      : sentuh === 0 ? "Belum disentuh, masih segar."
-                     : "Sudah disentuh " + sentuh + "×, kekuatannya mulai berkurang.");
-    kandidat.push({ jenis: supply ? "SUPPLY" : "DEMAND",
-      atas, bawah, idxAsal, sentuh, skor, alasan, tembus, idxTembus,
-      swingHarga: sw.harga });
-  });
-  kandidat.forEach(z => {
-    z.skorTampil = z.skor -
-      Math.abs((z.atas + z.bawah) / 2 - harga) / (priceSpan || 1);
-  });
-  kandidat.sort((a,b) => b.skorTampil - a.skorTampil);
-  /* Zona nempel dianggap satu, yang fresh dan kuat menang.
-     Tidak ada patokan jumlah kaku, yang membatasi cuma
-     tumpang tindih dan jarak aktif saat ditampilkan. */
-  const terpilih = [];
-  const celahMin = priceSpan * 0.08;
-  kandidat.forEach(z => {
-    if (terpilih.some(t => jenisEfektif(t) === jenisEfektif(z) &&
-        z.bawah - celahMin <= t.atas && z.atas + celahMin >= t.bawah)) return;
-    terpilih.push(z);
-  });
-  zones = terpilih.sort((a,b) => a.idxAsal - b.idxAsal);
-}
-function detectSR(){
-  srLevels = [];
-  const harga = hargaKini(), titik = [];
-  const mulai = Math.max(2, bars.length - 500);
-  for (let i = mulai; i < bars.length - 2; i++){
-    const b = bars[i];
-    if (b.high > bars[i-1].high && b.high > bars[i-2].high &&
-        b.high > bars[i+1].high && b.high > bars[i+2].high)
-      titik.push({ harga:b.high, jenis:"R" });
-    if (b.low < bars[i-1].low && b.low < bars[i-2].low &&
-        b.low < bars[i+1].low && b.low < bars[i+2].low)
-      titik.push({ harga:b.low, jenis:"S" });
-  }
-  const toleransi = priceSpan * 0.02;
-  const potong = bars.slice(-500);
-  titik.forEach(t => {
-    t.skor = potong.filter(b =>
-      Math.abs(b.high - t.harga) < toleransi ||
-      Math.abs(b.low - t.harga) < toleransi).length;
-    t.skor -= Math.abs(t.harga - harga) / (priceSpan || 1) * 2;
-  });
-  const jarakMin = priceSpan * 0.25;
-  const pilih = daftar => {
-    const hasil = [];
-    daftar.sort((a,b) => b.skor - a.skor).forEach(t => {
-      if (hasil.length >= 2) return;
-      if (hasil.some(h => Math.abs(h.harga - t.harga) < jarakMin)) return;
-      hasil.push(t);
-    });
-    return hasil;
-  };
-  srLevels = [
-    ...pilih(titik.filter(t => t.jenis === "R" && t.harga > harga + priceSpan*0.03)),
-    ...pilih(titik.filter(t => t.jenis === "S" && t.harga < harga - priceSpan*0.03))
-  ];
-}
-function detectEngulfing(){
-  engulfings = [];
-  if (bars.length < 30) return;
-  for (let i = Math.max(24, bars.length-100); i < bars.length; i++){
-    const p = bars[i-1], b = bars[i], m = emaData[i];
-    if (m === null) continue;
-    const naik = p.close < p.open && b.close > b.open &&
-                 b.close >= p.open && b.open <= p.close && p.close < m && b.close > m;
-    const turun = p.close > p.open && b.close < b.open &&
-                  b.close <= p.open && b.open >= p.close && p.close > m && b.close < m;
-    if (naik || turun)
-      engulfings.push({ time:b.time, atas:b.high, bawah:b.low, naik });
-  }
-  engulfings = engulfings.slice(-3);
-}
-function saranSLTP(z){
-  const supply = jenisEfektif(z) === "SUPPLY";
-  const entry = supply ? z.bawah : z.atas;
-  if (!diDalamZona(z))
-    return { layak:false, entry,
-      teks:"Harga belum masuk area. SL/TP diberikan saat harga masuk zona." };
-  const buffer = atr() * 0.2;
-  const sl = supply ? z.atas + buffer : z.bawah - buffer;
-  const seberang = zones
-    .filter(t => t !== z && jenisEfektif(t) !== jenisEfektif(z))
-    .sort((a,b) => Math.abs((a.atas+a.bawah)/2 - entry) -
-                   Math.abs((b.atas+b.bawah)/2 - entry))[0];
-  const garis = srLevels
-    .filter(s => supply ? (s.jenis === "S" && s.harga < entry)
-                        : (s.jenis === "R" && s.harga > entry))
-    .sort((a,b) => Math.abs(a.harga - entry) - Math.abs(b.harga - entry))[0];
-  let tp = null, tpDari = "";
-  if (seberang){
-    tp = supply ? seberang.atas : seberang.bawah;
-    tpDari = "area " + (supply ? "Demand" : "Supply") + " terdekat";
-  }
-  if (garis && (tp === null || Math.abs(garis.harga - entry) < Math.abs(tp - entry))){
-    tp = garis.harga;
-    tpDari = "garis " + (supply ? "Support" : "Resistance") + " kuat";
-  }
-  if (tp === null)
-    return { layak:false, entry, sl, tp:null,
-      teks:"Harga sudah di dalam area, tapi belum ada target yang wajar." };
-  const risiko = Math.abs(sl - entry), untung = Math.abs(tp - entry);
-  if (!risiko) return { layak:false, entry, sl, tp,
-    teks:"Belum ada saran SL/TP untuk area ini." };
-  const rasio = untung / risiko;
-  if (rasio < RR_MIN)
-    return { layak:false, entry, sl, tp, rasio,
-      teks:"Harga sudah di dalam area, tapi TP:SL " +
-        rasio.toFixed(1).replace(".", ",") +
-        " di bawah syarat minimal 1,6, jadi belum ada rekomendasi SL/TP." };
-  const pip = v => Math.round(v / pipSize());
-  return { layak:true, entry, sl, tp, rasio, teks:
-    "Entry " + fmt(entry) + " (tepi area)<br>" +
-    "SL " + fmt(sl) + " (" + pip(risiko) + " pip)<br>" +
-    "TP " + fmt(tp) + " (" + pip(untung) + " pip, " + tpDari + ")<br>" +
-    "TP:SL " + rasio.toFixed(1).replace(".", ",") +
-    ", memenuhi syarat minimal 1,6. Bukan saran finansial.<br>" +
-    "Kalau harga sudah jalan separuh ke TP, geser SL ke titik impas (BE), " +
-    "lalu kunci sebagian untung (SL+) supaya tidak balik jadi rugi." };
-}
+ connection=new signalR.HubConnectionBuilder()
+  .withUrl(API+"/hubs/tick",{skipNegotiation:true,
+   transport:signalR.HttpTransportType.WebSockets})
+  .withAutomaticReconnect([0,1000,3000,5000,10000]).build();
+ connection.on("ReceiveTick",d=>{
+  if(String(d.symbol||"").toUpperCase()!==symbol)return;
+  onTick(Number(d.bid));});
+ connection.onreconnecting(()=>setStatus("Terputus, menyambung lagi..."));
+ connection.onreconnected(async()=>{
+  await connection.invoke("Subscribe",[symbol]);loadHistory(++muatKe);});
+ connection.onclose(()=>{setStatus("Terputus, mencoba lagi...");
+  setTimeout(()=>connect().catch(()=>{}),3000);});
+ await connection.start();
+ await connection.invoke("Subscribe",[symbol]);
+ if(!ambilKey())setStatus("Terhubung · menunggu tick");}
+async function reload(lama){const giliran=++muatKe;
+ $("symbolTitle").textContent=symbol;$("rekSimbol").textContent=symbol;
+ bars=[];zones=[];fvgs=[];srLevels=[];engulfings=[];struktur=[];
+ trenStruktur=0;swingsMayor=[];maData=[];emaData=[];fibo=null;pivotPP=null;
+ rencanaRR=null;trenMulti={};rangeMin=rangeMax=null;
+ priceSpan=symbol==="BTCUSD"?600:20;setLive(true);
+ series.setData(bars);series.setMarkers([]);
+ $("price").textContent="-";$("lastUpdate").textContent="";infoCandle();
+ $("supplyZones").innerHTML="";$("demandZones").innerHTML="";
+ series.applyOptions({priceFormat:{type:"price",precision:digits(),
+  minMove:Math.pow(10,-digits())}});
+ bars=saringDatar(await loadCache());
+ if(bars.length>TARGET[timeframe])bars=bars.slice(-TARGET[timeframe]);
+ if(giliran!==muatKe)return;
+ if(bars.length){series.setData(bars);tampilkanAwal();priceSpan=defaultSpan();
+  setPriceRange(hargaKini());$("price").textContent=fmt(hargaKini());infoCandle();}
+ loadAux(symbol);await loadHistory(giliran);
+ if(connection&&connection.state===signalR.HubConnectionState.Connected){
+  if(lama&&lama!==symbol)await connection.invoke("Unsubscribe",[lama]);
+  await connection.invoke("Subscribe",[symbol]);}}
+function detectStructure(){struktur=[];trenStruktur=0;swingsMayor=[];
+ if(bars.length<30)return;const A=atr(),swings=[];
+ const mulai=Math.max(5,bars.length-5000);
+ for(let i=mulai;i<bars.length-5;i++){const b=bars[i];
+  let hi=true,lo=true;
+  for(let j=i-5;j<=i+5;j++){if(j===i)continue;
+   if(bars[j].high>b.high)hi=false;if(bars[j].low<b.low)lo=false;}
+  if(hi)swings.push({idx:i,konfirmasi:i+5,jenis:"H",harga:b.high,time:b.time});
+  if(lo)swings.push({idx:i,konfirmasi:i+5,jenis:"L",harga:b.low,time:b.time});}
+ swingsMayor=swings;let sH=null,sL=null;const highs=[],lows=[];let s=0;
+ for(let i=mulai;i<bars.length;i++){
+  while(s<swings.length&&swings[s].konfirmasi<=i){const sw=swings[s++];
+   if(sw.jenis==="H"){sH=sw;highs.push(sw);}else{sL=sw;lows.push(sw);}}
+  const b=bars[i];if(Math.abs(b.close-b.open)<=A*.4)continue;
+  if(sH&&!sH.tembus&&b.close>sH.harga+A*.1){
+   struktur.push({idx:i,time:b.time,swingTime:sH.time,harga:sH.harga,naik:true});
+   sH.tembus=true;}
+  if(sL&&!sL.tembus&&b.close<sL.harga-A*.1){
+   struktur.push({idx:i,time:b.time,swingTime:sL.time,harga:sL.harga,naik:false});
+   sL.tembus=true;}}
+ if(highs.length>=2&&lows.length>=2){
+  const hh=highs.at(-1).harga>highs.at(-2).harga;
+  const hl=lows.at(-1).harga>lows.at(-2).harga;
+  const lh=highs.at(-1).harga<highs.at(-2).harga;
+  const ll=lows.at(-1).harga<lows.at(-2).harga;
+  if(hh&&hl)trenStruktur=1;else if(lh&&ll)trenStruktur=-1;
+  else if(hh||hl)trenStruktur=1;else if(lh||ll)trenStruktur=-1;}
+ struktur=struktur.slice(-6);}
+function perbaikiTren(){
+ const br=struktur[struktur.length-1];
+ if(!br||maData.length<11)return;
+ const maKini=maData.at(-1).value,maLalu=maData.at(-11).value;
+ if(hargaKini()<maKini&&maKini<maLalu)trenStruktur=-1;
+ else if(hargaKini()>maKini&&maKini>maLalu)trenStruktur=1;}
+function detectEMA(){emaData=bars.map(()=>null);if(bars.length<24)return;
+ const k=2/25;let ema=bars.slice(0,24).reduce((s,b)=>s+b.close,0)/24;
+ emaData[23]=ema;
+ for(let i=24;i<bars.length;i++){ema=bars[i].close*k+ema*(1-k);emaData[i]=ema;}}
+function detectMA(){maData=[];if(bars.length<24)return;let jumlah=0;
+ for(let i=0;i<bars.length;i++){jumlah+=bars[i].close;
+  if(i>=24)jumlah-=bars[i-24].close;
+  if(i>=23)maData.push({time:bars[i].time,value:jumlah/24,close:bars[i].close});}}
+function detectFibo(){fibo=null;if(bars.length<40)return;
+ const p=bars.slice(-120);let iT=0,iR=0;
+ p.forEach((b,i)=>{if(b.high>p[iT].high)iT=i;if(b.low<p[iR].low)iR=i;});
+ const tinggi=p[iT].high,rendah=p[iR].low,rentang=tinggi-rendah;
+ if(!rentang)return;const naik=iT>iR;
+ const lvl=x=>naik?tinggi-rentang*x:rendah+rentang*x;
+ fibo={tMulai:p[Math.min(iT,iR)].time,
+  emasAtas:Math.max(lvl(.618),lvl(1)),emasBawah:Math.min(lvl(.618),lvl(1)),
+  level:[0,.5,.618,.786,1].map(x=>({nama:(x*100).toFixed(
+   x===.618||x===.786?1:0).replace(".",",")+"%",harga:lvl(x)}))};}
+function detectFVG(){fvgs=[];const semua=[];
+ for(let i=Math.max(2,bars.length-3000);i<bars.length;i++){
+  const a=bars[i-2],c=bars[i];let f=null;
+  if(c.low>a.high)f={jenis:"DEMAND",atas:c.low,bawah:a.high,time:a.time};
+  if(c.high<a.low)f={jenis:"SUPPLY",atas:a.low,bawah:c.high,time:a.time};
+  if(!f)continue;let tutup=false;
+  for(let j=i+1;j<bars.length;j++){
+   if(f.jenis==="DEMAND"&&bars[j].low<=f.bawah){tutup=true;break;}
+   if(f.jenis==="SUPPLY"&&bars[j].high>=f.atas){tutup=true;break;}}
+  if(!tutup)semua.push(f);}
+ const harga=hargaKini();
+ const layak=semua.filter(f=>zonaTampil().some(z=>z.jenis===f.jenis&&
+   tumpang(z.atas,z.bawah,f.atas,f.bawah))||
+  (fibo&&tumpang(f.atas,f.bawah,fibo.emasAtas,fibo.emasBawah)));
+ layak.forEach(f=>{f.skor=(fibo&&tumpang(f.atas,f.bawah,
+   fibo.emasAtas,fibo.emasBawah))?2:0;
+  f.skor-=Math.abs((f.atas+f.bawah)/2-harga)/(priceSpan||1);});
+ fvgs=[layak.filter(f=>f.bawah>harga).sort((a,b)=>b.skor-a.skor)[0],
+  layak.filter(f=>f.atas<harga).sort((a,b)=>b.skor-a.skor)[0]].filter(Boolean);}
+function detectZones(){zones=[];
+ if(bars.length<30||!swingsMayor.length)return;
+ const harga=hargaKini(),A=atr(),body=b=>Math.abs(b.close-b.open),kandidat=[];
+ const dekat=bars.slice(-500);
+ const rentang=(Math.max(...dekat.map(b=>b.high))-
+  Math.min(...dekat.map(b=>b.low)))*3||priceSpan*3;
+ const p200=bars.slice(-200);
+ const rAtas=Math.max(...p200.map(b=>b.high));
+ const rBawah=Math.min(...p200.map(b=>b.low)),rLebar=rAtas-rBawah;
+ swingsMayor.forEach(sw=>{
+  if(Math.abs(sw.harga-harga)>rentang)return;
+  const supply=sw.jenis==="H";let idxAsal=-1;
+  for(let i=sw.idx;i>=Math.max(0,sw.idx-3);i--){const b=bars[i];
+   if(supply&&b.close>=b.open){idxAsal=i;break;}
+   if(!supply&&b.close<=b.open){idxAsal=i;break;}}
+  if(idxAsal<0)idxAsal=sw.idx;const asal=bars[idxAsal];
+  const sesudah=bars.slice(sw.idx+1,Math.min(sw.idx+11,bars.length));
+  if(sesudah.length<3)return;
+  const pergi=supply?sw.harga-Math.min(...sesudah.map(b=>b.low))
+   :Math.max(...sesudah.map(b=>b.high))-sw.harga;
+  const sebelum=bars.slice(Math.max(0,sw.idx-10),sw.idx);
+  const rata=sebelum.length?sebelum.reduce((s,b)=>s+body(b),0)/sebelum.length:0;
+  if(!rata)return;const kekuatan=pergi/rata;
+  if(kekuatan<=3.5||pergi<A*1.2)return;
+  if(Math.max(...sesudah.slice(0,5).map(body))<rata*1.8)return;
+  let atas,bawah;const maks=rata*2.5;
+  if(supply){atas=asal.high;bawah=Math.max(asal.low,atas-maks);}
+  else{bawah=asal.low;atas=Math.min(asal.high,bawah+maks);}
+  if(atas-bawah<A*.25)return;
+  if(trenStruktur===0&&rLebar>0&&bars.length-1-sw.idx<200){
+   const pos=((atas+bawah)/2-rBawah)/rLebar;
+   if(pos>.25&&pos<.75)return;}
+  const peristiwa=struktur.find(e=>e.idx>sw.idx&&e.idx<=sw.idx+25&&
+   e.naik===!supply);
+  const adaFvg=bars.slice(idxAsal,Math.min(idxAsal+3,bars.length-2))
+   .some((b,k)=>{const j=idxAsal+k;
+    return supply?bars[j].low>bars[j+2].high:bars[j].high<bars[j+2].low;});
+  if(!peristiwa&&!adaFvg)return;
+  let sentuh=0,idxTembus=-1,diDalam=false;
+  for(let j=sw.idx+6;j<bars.length;j++){
+   const masuk=bars[j].high>=bawah&&bars[j].low<=atas;
+   if(masuk&&!diDalam)sentuh++;diDalam=masuk;
+   if(idxTembus<0&&((supply&&bars[j].close>atas)||
+    (!supply&&bars[j].close<bawah)))idxTembus=j;}
+  const tembus=idxTembus>=0;
+  if(!tembus&&sentuh>=SENTUH_MAKS)return;
+  if(tembus){let sf=0,df=false,lagi=false;
+   for(let j=idxTembus+1;j<bars.length;j++){
+    const masuk=bars[j].high>=bawah&&bars[j].low<=atas;
+    if(masuk&&!df)sf++;df=masuk;
+    if((supply&&bars[j].close<bawah)||(!supply&&bars[j].close>atas))lagi=true;}
+   if(lagi||sf>=2)return;sentuh=sf;}
+  if(supply&&harga>atas)return;if(!supply&&harga<bawah)return;
+  const alasan=[];let skor=Math.min(kekuatan,8)/2;
+  alasan.push("Asal dari candle sebelum harga "+(supply?"turun":"naik")+
+   " kuat, gerakan pergi "+kekuatan.toFixed(1)+"× body rata-rata.");
+  if(peristiwa){skor+=3;alasan.push("Menyebabkan Break struktur di "+
+   fmt(peristiwa.harga)+".");}
+  if(adaFvg){skor+=2;alasan.push("Ada FVG di dekat area ini.");}
+  if(fibo&&tumpang(atas,bawah,fibo.emasAtas,fibo.emasBawah)){skor+=2;
+   alasan.push("Berada di zona emas 61,8–100% Fibo, lebih kuat.");}
+  if(!tembus&&sentuh===0)skor+=2;skor-=sentuh*1.5;
+  alasan.push(tembus?"Sudah tembus dan berbalik fungsi jadi "+
+    (supply?"Demand":"Supply")+". Pantulan flip sering kuat."
+   :sentuh===0?"Belum disentuh, masih segar."
+   :"Sudah disentuh "+sentuh+"×, kekuatannya mulai berkurang.");
+  kandidat.push({jenis:supply?"SUPPLY":"DEMAND",atas,bawah,idxAsal,
+   sentuh,skor,alasan,tembus});});
+ kandidat.forEach(z=>z.skorTampil=z.skor-
+  Math.abs((z.atas+z.bawah)/2-harga)/(priceSpan||1));
+ kandidat.sort((a,b)=>b.skorTampil-a.skorTampil);
+ const terpilih=[],celah=priceSpan*.08;
+ kandidat.forEach(z=>{if(terpilih.some(t=>
+   jenisEfektif(t)===jenisEfektif(z)&&z.bawah-celah<=t.atas&&
+   z.atas+celah>=t.bawah))return;terpilih.push(z);});
+ zones=terpilih.sort((a,b)=>a.idxAsal-b.idxAsal);}
+function detectSR(){srLevels=[];const harga=hargaKini(),titik=[];
+ for(let i=Math.max(2,bars.length-500);i<bars.length-2;i++){const b=bars[i];
+  if(b.high>bars[i-1].high&&b.high>bars[i-2].high&&
+   b.high>bars[i+1].high&&b.high>bars[i+2].high)
+   titik.push({harga:b.high,jenis:"R"});
+  if(b.low<bars[i-1].low&&b.low<bars[i-2].low&&
+   b.low<bars[i+1].low&&b.low<bars[i+2].low)
+   titik.push({harga:b.low,jenis:"S"});}
+ const tol=priceSpan*.02,potong=bars.slice(-500);
+ titik.forEach(t=>{t.skor=potong.filter(b=>
+   Math.abs(b.high-t.harga)<tol||Math.abs(b.low-t.harga)<tol).length-
+  Math.abs(t.harga-harga)/(priceSpan||1)*2;});
+ const pilih=daftar=>{const hasil=[];
+  daftar.sort((a,b)=>b.skor-a.skor).forEach(t=>{
+   if(hasil.length>=2)return;
+   if(hasil.some(h=>Math.abs(h.harga-t.harga)<priceSpan*.25))return;
+   hasil.push(t);});return hasil;};
+ srLevels=[...pilih(titik.filter(t=>t.jenis==="R"&&t.harga>harga+priceSpan*.03)),
+  ...pilih(titik.filter(t=>t.jenis==="S"&&t.harga<harga-priceSpan*.03))];}
+function detectEngulfing(){engulfings=[];if(bars.length<30)return;
+ for(let i=Math.max(24,bars.length-100);i<bars.length;i++){
+  const p=bars[i-1],b=bars[i],m=emaData[i];if(m===null)continue;
+  const naik=p.close<p.open&&b.close>b.open&&b.close>=p.open&&
+   b.open<=p.close&&p.close<m&&b.close>m;
+  const turun=p.close>p.open&&b.close<b.open&&b.close<=p.open&&
+   b.open>=p.close&&p.close>m&&b.close<m;
+  if(naik||turun)engulfings.push({time:b.time,atas:b.high,bawah:b.low,naik});}
+ engulfings=engulfings.slice(-3);}
+function saranSLTP(z,untukRencana){
+ const supply=jenisEfektif(z)==="SUPPLY";
+ const entry=supply?z.bawah:z.atas,belumMasuk=!diDalamZona(z);
+ if(belumMasuk&&!untukRencana)return{layak:false,entry,
+  teks:"Harga belum masuk area. SL/TP diberikan saat harga masuk zona."};
+ const sl=supply?z.atas+atr()*.2:z.bawah-atr()*.2;
+ const seberang=zones.filter(t=>t!==z&&jenisEfektif(t)!==jenisEfektif(z))
+  .sort((a,b)=>Math.abs((a.atas+a.bawah)/2-entry)-
+   Math.abs((b.atas+b.bawah)/2-entry))[0];
+ const garis=srLevels.filter(s=>supply?
+   s.jenis==="S"&&s.harga<entry:s.jenis==="R"&&s.harga>entry)
+  .sort((a,b)=>Math.abs(a.harga-entry)-Math.abs(b.harga-entry))[0];
+ let tp=null,tpDari="";
+ if(seberang){tp=supply?seberang.atas:seberang.bawah;
+  tpDari="area "+(supply?"Demand":"Supply")+" terdekat";}
+ if(garis&&(tp===null||Math.abs(garis.harga-entry)<Math.abs(tp-entry))){
+  tp=garis.harga;tpDari="garis "+(supply?"Support":"Resistance")+" kuat";}
+ if(tp===null)return{layak:false,entry,sl,tp:null,
+  teks:"Belum ada target yang wajar."};
+ const risiko=Math.abs(sl-entry),untung=Math.abs(tp-entry);
+ if(!risiko)return{layak:false,entry,sl,tp,teks:"Belum ada saran SL/TP."};
+ const rasio=untung/risiko;
+ if(belumMasuk||rasio<RR_MIN)return{layak:false,entry,sl,tp,rasio,
+  teks:belumMasuk?"Harga belum masuk area. SL/TP diberikan saat harga masuk zona."
+   :"Harga sudah di dalam area, tapi TP:SL "+
+    rasio.toFixed(1).replace(".",",")+
+    " di bawah syarat minimal 1,6, jadi belum ada rekomendasi SL/TP."};
+ const pip=v=>Math.round(v/pipSize());
+ return{layak:true,entry,sl,tp,rasio,teks:
+  "Entry "+fmt(entry)+" (tepi area)<br>SL "+fmt(sl)+" ("+pip(risiko)+
+  " pip)<br>TP "+fmt(tp)+" ("+pip(untung)+" pip, "+tpDari+")<br>TP:SL "+
+  rasio.toFixed(1).replace(".",",")+
+  ", memenuhi syarat minimal 1,6. Bukan saran finansial.<br>"+
+  "Kalau harga jalan separuh ke TP, geser SL ke BE lalu kunci SL+."};}
 function fokusZona(z){
-  document.querySelector('[data-page="pageChart"]').click();
-  setLive(false);
-  const idxAkhir = bars.length - 1, harga = hargaKini();
-  const saran = saranSLTP(z);
-  rencanaRR = saran.layak
-    ? { entry:saran.entry, sl:saran.sl, tp:saran.tp } : null;
-  chart.timeScale().setVisibleLogicalRange({
-    from: Math.max(0, z.idxAsal - 8), to: idxAkhir + 5 });
-  let atas = Math.max(z.atas, harga), bawah = Math.min(z.bawah, harga);
-  if (rencanaRR){
-    atas = Math.max(atas, rencanaRR.sl, rencanaRR.tp);
-    bawah = Math.min(bawah, rencanaRR.sl, rencanaRR.tp);
-  }
-  const napas = (atas - bawah) * 0.15 || priceSpan * 0.1;
-  priceSpan = (atas - bawah) + napas * 2;
-  setPriceRange((atas + bawah) / 2);
-  const merah = jenisEfektif(z) === "SUPPLY";
-  series.setMarkers([{
-    time: bars[z.idxAsal].time,
-    position: merah ? "aboveBar" : "belowBar",
-    color: merah ? "#e45c68" : "#39c99a",
-    shape: merah ? "arrowDown" : "arrowUp",
-    text: "asal " + z.jenis
-  }]);
-  $("chartInfo").innerHTML =
-    "<b>" + jenisEfektif(z) + " " + fmt(z.bawah) + " - " + fmt(z.atas) +
-    (z.tembus ? " (flip)" : "") + "</b><br>" +
-    (rencanaRR
-      ? "Entry " + fmt(rencanaRR.entry) + " · SL " + fmt(rencanaRR.sl) +
-        " · TP " + fmt(rencanaRR.tp) + " · TP:SL " +
-        saran.rasio.toFixed(1).replace(".", ",") +
-        "<br>Garis tampil di chart: Entry, SL, dan TP. E = Entry."
-      : saran.teks);
-  mintaGambar();
-  window.scrollTo({ top:0, behavior:"smooth" });
-}
-function renderBacaan(){
-  const el = $("bacaan");
-  if (!bars.length){ el.innerHTML = '<div class="muted">Membaca struktur...</div>'; return; }
-  const harga = hargaKini();
-  const tren = trenStruktur > 0 ? "NAIK" : trenStruktur < 0 ? "TURUN" : "SIDEWAYS";
-  const aktif = trenStruktur > 0 ? "Demand" : trenStruktur < 0 ? "Supply" : null;
-  const pantau = trenStruktur > 0 ? "Supply" : trenStruktur < 0 ? "Demand" : null;
-  let html = '<div class="muted">' + symbol + " · Struktur " + timeframe + "</div>" +
-    '<div class="tren-besar">' + tren + "</div>" +
-    '<div class="muted" style="margin-bottom:12px">' +
-    (aktif
-      ? "Area aktif hanya " + aktif + " karena searah tren. " + pantau +
-        " lawan tren hanya dipantau."
-      : "Tren belum jelas, semua area dipantau, jangan memaksakan entry di tengah range.") +
-    "</div>";
-  const daftar = zonaTampil().slice().sort((a,b) =>
-    Math.abs((a.atas+a.bawah)/2 - harga) - Math.abs((b.atas+b.bawah)/2 - harga));
-  if (!daftar.length)
-    html += '<div class="muted">Belum ada area aktif di dekat harga. ' +
-      "Zona yang jauh sedang tidur, akan muncul saat harga mendekat.</div>";
-  daftar.forEach(z => {
-    const efektif = jenisEfektif(z), supply = efektif === "SUPPLY";
-    const lawan = trenStruktur !== 0 &&
-      ((supply && trenStruktur > 0) || (!supply && trenStruktur < 0));
-    const saran = saranSLTP(z);
-    html +=
-    '<div class="kartu-area' + (supply ? "" : " demand") + (lawan ? " lawan" : "") + '">' +
-      '<span class="badge ' + (supply ? "badge-supply" : "badge-demand") + '">' +
-        efektif + "</span>" +
-      (z.tembus ? ' <span class="badge badge-flip">FLIP</span>' : "") +
-      (lawan ? ' <span class="badge badge-lawan">LAWAN TREN</span>' : "") +
-      (diDalamZona(z) ? ' <span class="badge badge-demand">HARGA DI DALAM</span>' : "") +
-      '<div class="kartu-judul">' + (supply ? "Supply" : "Demand") +
-        (z.tembus ? " flip" : "") + (lawan ? " lawan tren" : "") + "</div>" +
-      '<div class="kartu-harga">' + fmt(z.bawah) + " – " + fmt(z.atas) + "</div>" +
-      '<div class="kartu-status">' +
-        (z.tembus ? "Sudah tembus, berbalik fungsi"
-          : z.sentuh === 0 ? "Belum disentuh, masih segar"
-          : "Disentuh " + z.sentuh + "x") +
-        " · skor " + z.skor.toFixed(1) + "</div>" +
-      "<details><summary>Lihat plan dan alasan</summary>" +
-        '<div class="sub-judul">PLAN</div>' +
-        '<div class="plan-langkah">' +
-          "1. Tunggu harga masuk area " + fmt(z.bawah) + " – " + fmt(z.atas) +
-          ", jangan dikejar. Entry awal di tepi area itu pilihanmu: dapat harga " +
-          "lebih bagus, tapi kalau tembus kamu kena duluan. Menunggu lebih aman, " +
-          "tapi bisa ketinggalan kalau harga langsung terbang.<br>" +
-          "2. Lihat penolakan di dalam area, ekor panjang atau candle berbalik " +
-          (supply ? "turun" : "naik") + ".<br>" +
-          "3. Batal kalau harga menembus " +
-          (supply ? "ke atas " + fmt(z.atas) : "ke bawah " + fmt(z.bawah)) +
-          ", walau cuma ekornya." +
-        "</div>" +
-        '<div class="sub-judul">SARAN SL/TP</div>' +
-        '<div class="sltp">' + saran.teks + "</div>" +
-        '<div class="sub-judul">REASON</div>' +
-        '<div class="plan-langkah">' + z.alasan.join("<br>") + "</div>" +
-      "</details>" +
-      '<button class="aksi" data-lihat="' + zones.indexOf(z) +
-        '">Lihat di chart</button>' +
-    "</div>";
-  });
-  el.innerHTML = html;
-  el.querySelectorAll("[data-lihat]").forEach(b =>
-    b.addEventListener("click", () => fokusZona(zones[+b.dataset.lihat])));
-}
+ document.querySelector('[data-page="pageChart"]').click();setLive(false);
+ const saran=saranSLTP(z,true);
+ rencanaRR=saran.tp?{entry:saran.entry,sl:saran.sl,tp:saran.tp,
+  rencana:!saran.layak}:null;
+ tampilkanAwal();
+ let atas=Math.max(z.atas,hargaKini()),bawah=Math.min(z.bawah,hargaKini());
+ if(rencanaRR){atas=Math.max(atas,rencanaRR.sl,rencanaRR.tp);
+  bawah=Math.min(bawah,rencanaRR.sl,rencanaRR.tp);}
+ const napas=(atas-bawah)*.15||priceSpan*.1;
+ priceSpan=(atas-bawah)+napas*2;setPriceRange((atas+bawah)/2);
+ series.setMarkers([]);
+ $("chartInfo").innerHTML="<b>"+jenisEfektif(z)+" "+fmt(z.bawah)+" - "+
+  fmt(z.atas)+(z.tembus?" (flip)":"")+"</b><br>"+(saran.layak?
+  "Entry "+fmt(saran.entry)+" · SL "+fmt(saran.sl)+" · TP "+fmt(saran.tp)+
+  " · TP:SL "+saran.rasio.toFixed(1).replace(".",",")+
+  "<br>E = Entry."
+  :"Kotak putus-putus itu rencana, belum rekomendasi. "+saran.teks);
+ mintaGambar();window.scrollTo({top:0,behavior:"smooth"});}
+function renderBacaan(){const el=$("bacaan");
+ if(!bars.length){el.innerHTML='<div class="muted">Membaca struktur...</div>';return;}
+ const harga=hargaKini();
+ const tren=trenStruktur>0?"NAIK":trenStruktur<0?"TURUN":"SIDEWAYS";
+ const aktif=trenStruktur>0?"Demand":trenStruktur<0?"Supply":null;
+ const pantau=trenStruktur>0?"Supply":trenStruktur<0?"Demand":null;
+ let html='<div class="muted">'+symbol+" · Struktur "+timeframe+"</div>"+
+  '<div class="tren-besar">'+tren+"</div>"+
+  '<div class="muted" style="margin-bottom:12px">'+(aktif?
+   "Area aktif hanya "+aktif+" karena searah tren. "+pantau+
+   " lawan tren hanya dipantau."
+   :"Tren belum jelas, semua area dipantau.")+"</div>";
+ const daftar=zonaTampil().slice().sort((a,b)=>
+  Math.abs((a.atas+a.bawah)/2-harga)-Math.abs((b.atas+b.bawah)/2-harga));
+ if(!daftar.length)html+='<div class="muted">Belum ada area aktif di dekat '+
+  'harga. Zona jauh sedang tidur.</div>';
+ daftar.forEach(z=>{const supply=jenisEfektif(z)==="SUPPLY";
+  const lawan=trenStruktur!==0&&((supply&&trenStruktur>0)||
+   (!supply&&trenStruktur<0));
+  const saran=saranSLTP(z);
+  html+='<div class="kartu-area'+(supply?"":" demand")+(lawan?" lawan":"")+'">'+
+   '<span class="badge '+(supply?"badge-supply":"badge-demand")+'">'+
+   jenisEfektif(z)+"</span>"+
+   (z.tembus?' <span class="badge badge-flip">FLIP</span>':"")+
+   (lawan?' <span class="badge badge-lawan">LAWAN TREN</span>':"")+
+   (diDalamZona(z)?' <span class="badge badge-demand">HARGA DI DALAM</span>':"")+
+   '<div class="kartu-judul">'+(supply?"Supply":"Demand")+
+   (z.tembus?" flip":"")+(lawan?" lawan tren":"")+"</div>"+
+   '<div class="kartu-harga">'+fmt(z.bawah)+" – "+fmt(z.atas)+"</div>"+
+   '<div class="kartu-status">'+(z.tembus?"Sudah tembus, berbalik fungsi"
+    :z.sentuh===0?"Belum disentuh, masih segar":"Disentuh "+z.sentuh+"x")+
+   " · skor "+z.skor.toFixed(1)+"</div>"+
+   "<details><summary>Lihat plan dan alasan</summary>"+
+   '<div class="sub-judul">PLAN</div><div class="plan-langkah">'+
+   "1. Tunggu harga masuk area "+fmt(z.bawah)+" – "+fmt(z.atas)+
+   ", jangan dikejar.<br>2. Lihat penolakan di dalam area.<br>"+
+   "3. Batal kalau harga menembus "+
+   (supply?"ke atas "+fmt(z.atas):"ke bawah "+fmt(z.bawah))+".</div>"+
+   '<div class="sub-judul">SARAN SL/TP</div><div class="sltp">'+
+   saran.teks+"</div>"+
+   '<div class="sub-judul">REASON</div><div class="plan-langkah">'+
+   z.alasan.join("<br>")+"</div></details>"+
+   '<button class="aksi" data-lihat="'+zones.indexOf(z)+
+   '">Lihat di chart</button></div>';});
+ el.innerHTML=html;
+ el.querySelectorAll("[data-lihat]").forEach(b=>
+  b.onclick=()=>fokusZona(zones[+b.dataset.lihat]));}
 function renderZones(){
-  const tampil = zonaTampil().filter(z => !z.tembus);
-  const buat = z =>
-    '<div class="zone' + (z.jenis === "DEMAND" ? " demand" : "") +
-    '" data-zona="' + zones.indexOf(z) + '">' +
-    '<div class="zone-title">' + z.jenis + ' · ' + z.sentuh + '× · skor ' +
-    z.skor.toFixed(1) + '</div>' +
-    fmt(z.bawah) + " - " + fmt(z.atas) +
-    '<div class="muted">' + z.alasan.join("<br>") + '</div></div>';
-  $("supplyZones").innerHTML = tampil.filter(z => z.jenis === "SUPPLY").map(buat).join("");
-  $("demandZones").innerHTML = tampil.filter(z => z.jenis === "DEMAND").map(buat).join("");
-  document.querySelectorAll("[data-zona]").forEach(el =>
-    el.addEventListener("click", () => fokusZona(zones[+el.dataset.zona])));
-}
-function trenDariBars(daftar){
-  if (!daftar || daftar.length < 40) return 0;
-  const ma = i => daftar.slice(i-23, i+1).reduce((s,b) => s + b.close, 0) / 24;
-  const akhir = daftar.length - 1;
-  const maKini = ma(akhir), maLalu = ma(akhir - 10);
-  const harga = daftar[akhir].close;
-  if (harga > maKini && maKini > maLalu) return 1;
-  if (harga < maKini && maKini < maLalu) return -1;
-  return 0;
-}
-async function muatTrenMulti(){
-  const sym = symbol;
-  const hasil = {};
-  await Promise.all(["M5","M15","H1","H4","D1"].map(async tf => {
-    try {
-      const data = tf === timeframe && bars.length > 100
-        ? bars : await ambilBarsBiQuote(sym, TF[tf][0]);
-      hasil[tf] = trenDariBars(data);
-    } catch(e){ hasil[tf] = 0; }
-  }));
-  if (sym !== symbol) return;
-  trenMulti = hasil;
-  renderMulti();
-  renderRekomendasi();
-}
+ const tampil=zonaTampil().filter(z=>!z.tembus);
+ const buat=z=>'<div class="zone'+(z.jenis==="DEMAND"?" demand":"")+
+  '" data-zona="'+zones.indexOf(z)+'"><div class="zone-title">'+z.jenis+
+  " · "+z.sentuh+"× · skor "+z.skor.toFixed(1)+"</div>"+
+  fmt(z.bawah)+" - "+fmt(z.atas)+'<div class="muted">'+
+  z.alasan.join("<br>")+"</div></div>";
+ $("supplyZones").innerHTML=tampil.filter(z=>z.jenis==="SUPPLY").map(buat).join("");
+ $("demandZones").innerHTML=tampil.filter(z=>z.jenis==="DEMAND").map(buat).join("");
+ document.querySelectorAll("[data-zona]").forEach(e=>
+  e.onclick=()=>fokusZona(zones[+e.dataset.zona]));}
+function trenDariBars(d){if(!d||d.length<40)return 0;
+ const ma=i=>d.slice(i-23,i+1).reduce((s,b)=>s+b.close,0)/24;
+ const a=d.length-1,maKini=ma(a),maLalu=ma(a-10),h=d[a].close;
+ if(h>maKini&&maKini>maLalu)return 1;
+ if(h<maKini&&maKini<maLalu)return -1;return 0;}
+async function muatTrenMulti(){const sym=symbol,hasil={};
+ await Promise.all(["M5","M15","H1","H4","D1"].map(async tf=>{
+  try{hasil[tf]=trenDariBars(tf===timeframe&&bars.length>100?bars:
+   await ambilBiQuote(sym,TF[tf][0]));}catch(e){hasil[tf]=0;}}));
+ if(sym!==symbol)return;trenMulti=hasil;renderMulti();renderRekomendasi();}
 function renderMulti(){
-  const nama = t => t > 0 ? "NAIK" : t < 0 ? "TURUN" : "SIDEWAYS";
-  const kelas = t => t > 0 ? "tag-green" : t < 0 ? "tag-red" : "tag-yellow";
-  $("multiTimeframe").innerHTML = ["M5","M15","H1","H4","D1"].map(tf =>
-    '<div class="row"><span>' + tf + (tf === timeframe ? " (chart)" : "") +
-    '</span><span class="tag ' + kelas(trenMulti[tf] || 0) + '">' +
-    nama(trenMulti[tf] || 0) + "</span></div>"
-  ).join('<div class="divider"></div>');
-}
-function renderRekomendasi(){
-  const el = $("rekomendasi");
-  if (!bars.length){ el.innerHTML = '<div class="muted">Menghitung rekomendasi...</div>'; return; }
-  const harga = hargaKini();
-  const bobot = { M5:1, M15:2, H1:3, H4:4, D1:5 };
-  let arah = 0;
-  Object.keys(bobot).forEach(tf => arah += (trenMulti[tf] || 0) * bobot[tf]);
-  const arahUtama = arah > 2 ? 1 : arah < -2 ? -1 : 0;
-  const nilai = zonaTampil().map(z => {
-    const supply = jenisEfektif(z) === "SUPPLY";
-    let n = z.skor;
-    if (arahUtama !== 0)
-      n += ((supply && arahUtama < 0) || (!supply && arahUtama > 0)) ? 4 : -4;
-    if (trenStruktur !== 0)
-      n += ((supply && trenStruktur < 0) || (!supply && trenStruktur > 0)) ? 2 : -2;
-    if (z.sentuh === 0 && !z.tembus) n += 2;
-    if (diDalamZona(z)) n += 5;
-    n -= Math.abs((z.atas+z.bawah)/2 - harga) / (priceSpan || 1);
-    return { z, n };
-  }).sort((a,b) => b.n - a.n);
-  const terbaik = nilai[0];
-  if (!terbaik){
-    el.innerHTML = '<div class="signal signal-wait">' +
-      '<div class="signal-title">WAIT / MENUNGGU</div>' +
-      '<div class="muted">Belum ada zona aktif di dekat harga ' + timeframe +
-      ". Zona jauh sedang tidur. Tidak ada yang perlu dikejar.</div></div>";
-    return;
-  }
-  const z = terbaik.z, supply = jenisEfektif(z) === "SUPPLY";
-  const saran = saranSLTP(z);
-  const peluang = Math.max(35, Math.min(85, Math.round(50 + terbaik.n * 2)));
-  const alasan = [];
-  alasan.push("Zona " + (supply ? "Supply" : "Demand") + " " +
-    fmt(z.bawah) + " – " + fmt(z.atas) + " di " + timeframe +
-    ", skor " + z.skor.toFixed(1) + ".");
-  if (arahUtama !== 0)
-    alasan.push("Searah tren timeframe besar (" + (arahUtama > 0 ? "naik" : "turun") + ").");
-  if (z.sentuh === 0 && !z.tembus) alasan.push("Masih segar, belum disentuh.");
-  if (z.tembus) alasan.push("Area flip, berbalik fungsi setelah tembus.");
-  alasan.push(...z.alasan.slice(0, 2));
-  if (saran.layak){
-    el.innerHTML =
-      '<div class="signal ' + (supply ? "signal-sell" : "signal-buy") + '">' +
-      '<div class="tren-besar">' + (supply ? "SELL" : "BUY") + "</div>" +
-      '<div class="muted">Harga sudah masuk zona terbaik dan TP:SL memenuhi ' +
-      "syarat. Estimasi peluang " + peluang + "%.</div>" +
-      '<div class="sltp" style="margin-top:10px">' + saran.teks + "</div>" +
-      '<div class="sub-judul">ALASAN</div>' +
-      '<div class="plan-langkah">' + alasan.join("<br>") + "</div>" +
-      '<button class="aksi" id="rekLihat">Lihat di chart</button></div>';
-  } else {
-    el.innerHTML =
-      '<div class="signal signal-wait">' +
-      '<div class="tren-besar">WAIT</div>' +
-      '<div class="muted">Belum ada rekomendasi entry. Zona aktif terbaik: ' +
-      (supply ? "Supply" : "Demand") + " " +
-      fmt(z.bawah) + " – " + fmt(z.atas) + " (" + timeframe +
-      "), estimasi peluang " + peluang + "% kalau harga masuk dan TP:SL " +
-      "memenuhi 1,6.</div>" +
-      '<div class="sltp" style="margin-top:10px">' + saran.teks + "</div>" +
-      '<div class="sub-judul">ALASAN</div>' +
-      '<div class="plan-langkah">' + alasan.join("<br>") + "</div>" +
-      '<button class="aksi" id="rekLihat">Lihat di chart</button></div>';
-  }
-  const tombol = $("rekLihat");
-  if (tombol) tombol.addEventListener("click", () => fokusZona(z));
-}
-function runAnalysis(){
-  if (bars.length < 20) return;
-  detectStructure(); detectEMA(); detectMA(); detectFibo(); detectZones();
-  detectFVG(); detectSR(); detectEngulfing();
-  pilihOtomatis();
-  renderZones(); renderBacaan(); renderRekomendasi(); mintaGambar();
-  const trend = trenStruktur > 0 ? "BULLISH"
-              : trenStruktur < 0 ? "BEARISH" : "SIDEWAYS";
-  const peristiwa = struktur[struktur.length-1];
-  $("marketDirection").textContent = trend;
-  $("trendReason").textContent = symbol + " · " + timeframe +
-    (peristiwa ? " · Break mayor terakhir di " + fmt(peristiwa.harga) : "");
-  $("marketStructure").innerHTML =
-    "Struktur mayor: " + (trenStruktur > 0 ? "HH · HL (tren naik)"
-                  : trenStruktur < 0 ? "LH · LL (tren turun)" : "belum jelas") + "<br>" +
-    struktur.slice(-3).map(e =>
-      "Break " + (e.naik ? "naik" : "turun") + " di " + fmt(e.harga)).join("<br>");
-  const sekarang = Date.now();
-  if (symbol !== rekSimbolTerakhir || sekarang - rekTerakhir > 60000){
-    rekTerakhir = sekarang;
-    rekSimbolTerakhir = symbol;
-    muatTrenMulti();
-  }
-}
-function navigate(pageId, btn){
-  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
-  document.querySelectorAll("footer button").forEach(b => b.classList.remove("active"));
-  $(pageId).classList.add("active");
-  btn.classList.add("active");
-  if (pageId === "pageChart"){
-    chart.applyOptions({ width:$("chart").clientWidth });
-    mintaGambar();
-  }
-  if (pageId === "pageAnalysis"){
-    renderRekomendasi();
-    muatTrenMulti();
-  }
-}
-document.querySelectorAll("footer button").forEach(b =>
-  b.addEventListener("click", () => navigate(b.dataset.page, b)));
-function gantiSimbol(baru){
-  const lama = symbol;
-  symbol = baru;
-  $("symbolTitle").textContent = symbol;
-  $("rekSimbol").textContent = symbol;
-  $("symbol").value = symbol;
-  $("settingSymbol").value = symbol;
-  reload(lama);
-}
-function gantiTimeframe(baru){
-  timeframe = baru;
-  $("timeframe").value = timeframe;
-  $("settingTimeframe").value = timeframe;
-  reload();
-}
-$("symbol").addEventListener("change", e => gantiSimbol(e.target.value));
-$("settingSymbol").addEventListener("change", e => gantiSimbol(e.target.value));
-$("timeframe").addEventListener("change", e => gantiTimeframe(e.target.value));
-$("settingTimeframe").addEventListener("change", e => gantiTimeframe(e.target.value));
-$("modeOtomatis").addEventListener("click", () => {
-  modeInst = "otomatis";
-  localStorage.setItem("mode_inst", modeInst);
-  terapkanMode();
-});
-$("modeManual").addEventListener("click", () => {
-  modeInst = "manual";
-  localStorage.setItem("mode_inst", modeInst);
-  terapkanMode();
-});
-function tampilKeyStatus(){
-  $("keyStatus").textContent = ambilKey()
-    ? "Key tersimpan di HP ini (" + ambilKey().length + " karakter)"
-    : "Key belum diisi, history masih pakai BiQuote";
-}
-$("simpanKey").addEventListener("click", () => {
-  const isi = $("apiKey").value.trim();
-  if (isi) localStorage.setItem("twelve_key", isi);
-  else localStorage.removeItem("twelve_key");
-  $("apiKey").value = "";
-  tampilKeyStatus();
-  reload();
-});
-$("timeframe").value = timeframe;
-$("settingTimeframe").value = timeframe;
-buatIndikator();
-tampilKeyStatus();
-initChart();
-reload();
-connect().catch(e => setStatus("Koneksi gagal: " + e.message));
+ const nama=t=>t>0?"NAIK":t<0?"TURUN":"SIDEWAYS";
+ const kelas=t=>t>0?"tag-green":t<0?"tag-red":"tag-yellow";
+ $("multiTimeframe").innerHTML=["M5","M15","H1","H4","D1"].map(tf=>
+  '<div class="row"><span>'+tf+(tf===timeframe?" (chart)":"")+
+  '</span><span class="tag '+kelas(trenMulti[tf]||0)+'">'+
+  nama(trenMulti[tf]||0)+"</span></div>").join('<div class="divider"></div>');}
+function renderRekomendasi(){const el=$("rekomendasi");
+ if(!bars.length)return;const harga=hargaKini();
+ const bobot={M5:1,M15:2,H1:3,H4:4,D1:5};let arah=0;
+ Object.keys(bobot).forEach(tf=>arah+=(trenMulti[tf]||0)*bobot[tf]);
+ const arahUtama=arah>2?1:arah<-2?-1:0;
+ const nilai=zonaTampil().map(z=>{const supply=jenisEfektif(z)==="SUPPLY";
+  let n=z.skor;
+  if(arahUtama)n+=((supply&&arahUtama<0)||(!supply&&arahUtama>0))?4:-4;
+  if(trenStruktur)n+=((supply&&trenStruktur<0)||
+   (!supply&&trenStruktur>0))?2:-2;
+  if(z.sentuh===0&&!z.tembus)n+=2;if(diDalamZona(z))n+=5;
+  n-=Math.abs((z.atas+z.bawah)/2-harga)/(priceSpan||1);
+  return{z,n};}).sort((a,b)=>b.n-a.n);
+ const terbaik=nilai[0];
+ if(!terbaik){el.innerHTML='<div class="signal signal-wait">'+
+  '<div class="signal-title">WAIT / MENUNGGU</div>'+
+  '<div class="muted">Belum ada zona aktif di dekat harga.</div></div>';return;}
+ const z=terbaik.z,supply=jenisEfektif(z)==="SUPPLY",saran=saranSLTP(z);
+ const peluang=Math.max(35,Math.min(85,Math.round(50+terbaik.n*2)));
+ const alasan=["Zona "+(supply?"Supply":"Demand")+" "+fmt(z.bawah)+" – "+
+  fmt(z.atas)+" di "+timeframe+", skor "+z.skor.toFixed(1)+"."];
+ if(arahUtama)alasan.push("Searah tren timeframe besar ("+
+  (arahUtama>0?"naik":"turun")+").");
+ if(z.sentuh===0&&!z.tembus)alasan.push("Masih segar, belum disentuh.");
+ if(z.tembus)alasan.push("Area flip, berbalik fungsi setelah tembus.");
+ alasan.push(...z.alasan.slice(0,2));
+ el.innerHTML='<div class="signal '+(saran.layak?
+   supply?"signal-sell":"signal-buy":"signal-wait")+'">'+
+  '<div class="tren-besar">'+(saran.layak?supply?"SELL":"BUY":"WAIT")+"</div>"+
+  '<div class="muted">'+(saran.layak?
+   "Harga sudah masuk zona terbaik dan TP:SL memenuhi syarat."
+   :"Belum ada rekomendasi entry. Zona aktif terbaik: "+
+    (supply?"Supply":"Demand")+" "+fmt(z.bawah)+" – "+fmt(z.atas))+
+  " Estimasi peluang "+peluang+"%.</div>"+
+  '<div class="sltp" style="margin-top:10px">'+saran.teks+"</div>"+
+  '<div class="sub-judul">ALASAN</div><div class="plan-langkah">'+
+  alasan.join("<br>")+"</div>"+
+  '<button class="aksi" id="rekLihat">Lihat di chart</button></div>';
+ $("rekLihat").onclick=()=>fokusZona(z);}
+function runAnalysis(){if(bars.length<20)return;
+ detectStructure();detectEMA();detectMA();perbaikiTren();detectFibo();
+ detectZones();detectFVG();detectSR();detectEngulfing();pilihOtomatis();
+ renderZones();renderBacaan();renderRekomendasi();mintaGambar();
+ $("marketDirection").textContent=trenStruktur>0?"BULLISH":
+  trenStruktur<0?"BEARISH":"SIDEWAYS";
+ const p=struktur.at(-1);
+ $("trendReason").textContent=symbol+" · "+timeframe+
+  (p?" · Break mayor terakhir di "+fmt(p.harga):"");
+ $("marketStructure").innerHTML="Struktur mayor: "+
+  (trenStruktur>0?"HH · HL (tren naik)":trenStruktur<0?
+   "LH · LL (tren turun)":"belum jelas")+"<br>"+
+  struktur.slice(-3).map(e=>"Break "+(e.naik?"naik":"turun")+
+   " di "+fmt(e.harga)).join("<br>");
+ if(symbol!==rekSimbol||Date.now()-rekTerakhir>60000){
+  rekTerakhir=Date.now();rekSimbol=symbol;muatTrenMulti();}}
+/* ===== Berita ===== */
+let kalender=[],filterMU="Semua",filterHari=null,newsTimer=null;
+const MU_SIMBOL={XAUUSD:["USD"],EURUSD:["EUR","USD"],GBPUSD:["GBP","USD"],
+ USDJPY:["USD","JPY"],BTCUSD:["USD"]};
+const samaHari=(a,b)=>a.getFullYear()===b.getFullYear()&&
+ a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+const jamWIB=d=>d.toLocaleTimeString("id-ID",
+ {hour:"2-digit",minute:"2-digit",hour12:false}).replace(".",":");
+const relevan=e=>(MU_SIMBOL[symbol]||["USD"]).includes(e.mataUang);
+async function muatNews(){
+ const jam=new Date().getHours();
+ $("sapaan").innerHTML=(jam<11?"Selamat pagi":jam<15?"Selamat siang":
+  jam<19?"Selamat sore":"Selamat malam")+",<br>Ferizal";
+ try{const res=await fetch(
+   "https://nfs.faireconomy.media/ff_calendar_thisweek.json");
+  if(!res.ok)throw new Error("HTTP "+res.status);
+  kalender=(await res.json()).map(e=>({judul:e.title,mataUang:e.country,
+   waktu:new Date(e.date),dampak:e.impact,forecast:e.forecast||"",
+   previous:e.previous||"",actual:e.actual||""}))
+   .filter(e=>isFinite(e.waktu)).sort((a,b)=>a.waktu-b.waktu);
+ }catch(e){kalender=[];
+  $("newsIntinya").textContent="Kalender rilis gagal dimuat.";}
+ renderNews();muatHeadlines();
+ if(newsTimer)clearInterval(newsTimer);
+ newsTimer=setInterval(renderCountdown,1000);}
+function renderNews(){const kini=new Date();
+ const hariIni=kalender.filter(e=>samaHari(e.waktu,kini));
+ const besar=hariIni.filter(e=>e.dampak==="High"&&relevan(e));
+ const sisa=besar.filter(e=>e.waktu>kini);
+ $("newsIntinya").textContent=besar.length?
+  "Ada "+besar.length+" rilis berdampak tinggi hari ini: "+
+  besar.map(e=>e.mataUang+" "+e.judul+" "+jamWIB(e.waktu)+" WIB").join(", ")+"."
+  :"Tidak ada rilis berdampak tinggi hari ini.";
+ $("newsSaran").innerHTML="• "+(sisa.length?
+  "Ada rilis besar tersisa jam "+sisa.map(e=>jamWIB(e.waktu)).join(", ")+
+  " WIB. Hindari entry baru 15 menit sebelum dan sesudahnya."
+  :"Tidak ada rilis besar tersisa hari ini. Tetap pakai aturan Trading Plan kamu.")+
+  "<br>• Arah berita bukan area entry. Cocokkan dulu dengan chart.";
+ const malam=besar.filter(e=>e.waktu.getHours()>=18);
+ $("newsMalam").innerHTML=malam.length?malam.map(e=>
+  jamWIB(e.waktu)+" WIB · "+e.mataUang+" "+e.judul).join("<br>")
+  :"Malam ini tidak ada news besar.";
+ const senin=new Date(kini);
+ senin.setDate(kini.getDate()-((kini.getDay()+6)%7));
+ const minggu=new Date(senin);minggu.setDate(senin.getDate()+6);
+ const fmtTgl=d=>d.toLocaleDateString("id-ID",{day:"numeric",month:"long"});
+ $("newsMingguJudul").textContent="Rilis minggu ini "+fmtTgl(senin)+
+  " – "+fmtTgl(minggu);
+ const sorot=kalender.filter(e=>e.dampak==="High"&&relevan(e)&&e.waktu>kini)[0];
+ $("newsDisorot").innerHTML=sorot?"<b>Disorot minggu ini</b><br>"+
+  sorot.waktu.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",
+   month:"long"})+" · "+jamWIB(sorot.waktu)+" WIB · "+sorot.mataUang+" "+
+  sorot.judul+(sorot.forecast?"<br>Forecast "+sorot.forecast+
+   " · Previous "+sorot.previous:"")
+  :"<b>Disorot minggu ini</b><br>Tidak ada rilis besar tersisa minggu ini.";
+ renderFilterNews();renderKalender();renderCountdown();}
+function renderFilterNews(){
+ const daftar=["Semua","USD","EUR","GBP","JPY"];
+ $("newsFilterMataUang").innerHTML=daftar.map(m=>
+  '<button data-mu="'+m+'" class="'+(filterMU===m?"aktif":"")+'">'+m+"</button>"
+ ).join("");
+ $("newsFilterMataUang").querySelectorAll("button").forEach(b=>
+  b.onclick=()=>{filterMU=b.dataset.mu;renderFilterNews();renderKalender();});
+ const kini=new Date(),senin=new Date(kini);
+ senin.setDate(kini.getDate()-((kini.getDay()+6)%7));
+ if(!filterHari)filterHari=new Date(kini);
+ const nama=["Sen","Sel","Rab","Kam","Jum","Sab","Min"];
+ $("newsFilterHari").innerHTML=nama.map((n,i)=>{
+  const d=new Date(senin);d.setDate(senin.getDate()+i);
+  const ada=kalender.some(e=>samaHari(e.waktu,d)&&e.dampak==="High");
+  return '<button data-hari="'+i+'" class="'+
+   (samaHari(d,filterHari)?"aktif":ada?"ada":"")+'">'+n+"<br>"+d.getDate()+"</button>";
+ }).join("");
+ $("newsFilterHari").querySelectorAll("button").forEach(b=>
+  b.onclick=()=>{filterHari=new Date(senin);
+   filterHari.setDate(senin.getDate()+ +b.dataset.hari);
+   renderFilterNews();renderKalender();});}
+function renderKalender(){
+ const daftar=kalender.filter(e=>samaHari(e.waktu,filterHari)&&
+  (filterMU==="Semua"||e.mataUang===filterMU));
+ $("newsCalendar").innerHTML=daftar.length?daftar.map(e=>
+  '<div class="rilis-baris"><div class="rilis-jam">'+jamWIB(e.waktu)+
+  '</div><div class="dampak dampak-'+e.dampak+'"></div>'+
+  '<div class="rilis-utama"><b>'+e.mataUang+"</b> "+e.judul+
+  (e.actual?"<br>Aktual <b>"+e.actual+"</b>":"")+
+  (e.forecast?"<br>Forecast "+e.forecast+" · Previous "+e.previous:"")+
+  "</div></div>").join("")
+  :'<div class="muted">Tidak ada rilis untuk filter ini.</div>';}
+function renderCountdown(){
+ const kini=new Date();
+ const berikut=kalender.filter(e=>e.waktu>kini&&e.dampak==="High"&&relevan(e))[0]
+  ||kalender.filter(e=>e.waktu>kini)[0];
+ const el=$("newsCountdown");if(!el)return;
+ if(!berikut){el.innerHTML='<span class="label">Rilis berikutnya</span>'+
+  '<div class="waktu">-</div><div class="muted">Tidak ada rilis tersisa minggu ini.</div>';
+  return;}
+ let sisa=Math.max(0,Math.floor((berikut.waktu-kini)/1000));
+ const hari=Math.floor(sisa/86400);sisa%=86400;
+ const jam=Math.floor(sisa/3600),menit=Math.floor(sisa%3600/60),detik=sisa%60;
+ const dua=n=>String(n).padStart(2,"0");
+ el.innerHTML='<span class="label">Rilis berikutnya</span>'+
+  '<div class="waktu">'+(hari?hari+" hari ":"")+dua(jam)+":"+dua(menit)+
+  ":"+dua(detik)+"</div>"+
+  '<div style="font-size:14px;line-height:1.7"><b>'+berikut.mataUang+" "+
+  berikut.judul+"</b><br>"+
+  berikut.waktu.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",
+   month:"long"})+" · "+jamWIB(berikut.waktu)+" WIB"+
+  (berikut.forecast?"<br>Forecast "+berikut.forecast+
+   " · Previous "+berikut.previous:"")+"</div>";}
+async function muatHeadlines(){
+ const topikDari=t=>/gold|xau/i.test(t)?"Emas":
+  /fed|fomc|powell|rate/i.test(t)?"The Fed":
+  /dollar|usd|dxy/i.test(t)?"Dolar AS":
+  /oil|crude/i.test(t)?"Minyak":
+  /bitcoin|crypto/i.test(t)?"Kripto":
+  /euro|ecb/i.test(t)?"Euro":/yen|boj/i.test(t)?"Yen":"Pasar";
+ const arahDari=t=>/rise|gain|higher|surge|rally|jump|climb/i.test(t)?
+  '<span class="tag tag-green">Naik</span>':
+  /fall|drop|lower|slide|decline|slump/i.test(t)?
+  '<span class="tag tag-red">Turun</span>':
+  '<span class="tag tag-yellow">Netral</span>';
+ try{const url="https://api.allorigins.win/raw?url="+
+   encodeURIComponent("https://www.fxstreet.com/rss/news");
+  const teks=await(await fetch(url)).text();
+  const doc=new DOMParser().parseFromString(teks,"text/xml");
+  const items=[...doc.querySelectorAll("item")].slice(0,5);
+  if(!items.length)throw new Error("kosong");
+  $("newsHeadlines").innerHTML=items.map(it=>{
+   const judul=it.querySelector("title")?.textContent||"";
+   const tgl=it.querySelector("pubDate")?.textContent;
+   return '<div class="berita-baris"><div class="berita-topik">'+
+    topikDari(judul)+'</div><div>'+arahDari(judul)+
+    '<div class="berita-isi">'+judul+"</div>"+
+    '<div class="berita-sumber">FXStreet'+(tgl?" · "+
+     new Date(tgl).toLocaleString("id-ID",{day:"numeric",month:"short",
+      hour:"2-digit",minute:"2-digit"}):"")+"</div></div></div>";}).join("");
+ }catch(e){$("newsHeadlines").innerHTML=
+  '<div class="muted">Headline berita gagal dimuat, kalender rilis tetap jalan.</div>';}}
+function navigate(pageId,btn){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.querySelectorAll("footer button").forEach(b=>b.classList.remove("active"));
+ $(pageId).classList.add("active");btn.classList.add("active");
+ if(pageId==="pageChart"){chart.applyOptions({width:$("chart").clientWidth});
+  mintaGambar();}
+ if(pageId==="pageAnalysis"){renderRekomendasi();muatTrenMulti();}
+ if(pageId==="pageNews")muatNews();}
+document.querySelectorAll("footer button").forEach(b=>
+ b.onclick=()=>navigate(b.dataset.page,b));
+function gantiSimbol(baru){const lama=symbol;symbol=baru;
+ $("symbolTitle").textContent=symbol;$("rekSimbol").textContent=symbol;
+ $("symbol").value=symbol;$("settingSymbol").value=symbol;reload(lama);}
+function gantiTimeframe(baru){timeframe=baru;
+ $("timeframe").value=timeframe;$("settingTimeframe").value=timeframe;reload();}
+$("symbol").onchange=e=>gantiSimbol(e.target.value);
+$("settingSymbol").onchange=e=>gantiSimbol(e.target.value);
+$("timeframe").onchange=e=>gantiTimeframe(e.target.value);
+$("settingTimeframe").onchange=e=>gantiTimeframe(e.target.value);
+$("modeOtomatis").onclick=()=>{modeInst="otomatis";
+ localStorage.setItem("mode_inst",modeInst);terapkanMode();};
+$("modeManual").onclick=()=>{modeInst="manual";
+ localStorage.setItem("mode_inst",modeInst);terapkanMode();};
+function tampilKeyStatus(){$("keyStatus").textContent=ambilKey()?
+ "Key tersimpan di HP ini ("+ambilKey().length+" karakter)"
+ :"Key belum diisi, history masih pakai BiQuote";}
+$("simpanKey").onclick=()=>{const isi=$("apiKey").value.trim();
+ if(isi)localStorage.setItem("twelve_key",isi);
+ else localStorage.removeItem("twelve_key");
+ $("apiKey").value="";tampilKeyStatus();reload();};
+$("timeframe").value=timeframe;$("settingTimeframe").value=timeframe;
+buatIndikator();tampilKeyStatus();initChart();reload();
+connect().catch(e=>setStatus("Koneksi gagal: "+e.message));
 </script>
 </body>
 </html>
