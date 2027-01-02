@@ -20,6 +20,8 @@ header{background:#172231;padding:15px;border-bottom:1px solid #344459;position:
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .section-title{font-size:14px;font-weight:bold;margin-bottom:12px}
 select{background:#243448;color:white;border:1px solid #40536a;border-radius:6px;padding:9px}
+input[type=text]{width:100%;background:#243448;color:white;border:1px solid #40536a;border-radius:6px;padding:11px;font-size:13px}
+button.aksi{background:#123b34;color:#39c99a;border:1px solid #1e8067;border-radius:6px;padding:11px 16px;font-size:13px;font-weight:bold;width:100%;margin-top:10px}
 .price{font-size:25px;font-weight:bold;margin-top:12px}
 .change{color:#39c99a;font-size:13px;margin-top:4px}
 .muted{color:#91a0b3;font-size:11px;line-height:1.7}
@@ -196,6 +198,14 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
 
 <section id="pageSettings" class="page">
   <div class="panel">
+    <div class="section-title">API KEY TWELVE DATA</div>
+    <div class="muted">Buat narik history candle panjang. Key tersimpan di HP ini saja, tidak ikut ter-commit.</div>
+    <div class="divider"></div>
+    <input type="text" id="apiKey" placeholder="Tempel API key di sini" autocomplete="off">
+    <button class="aksi" id="simpanKey">Simpan Key</button>
+    <div class="status" id="keyStatus"></div>
+  </div>
+  <div class="panel">
     <div class="section-title">PENGATURAN APLIKASI</div>
     <div class="row"><span>Instrumen utama</span>
       <select id="settingSymbol">
@@ -216,7 +226,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 4.6.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 4.7.0</div>
   </div>
 </section>
 
@@ -232,11 +242,18 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
 
 <script>
 const API = "https://biquote.io";
-const TF = { M1:["1m",60,192], M5:["5m",300,192], M15:["15m",900,192],
-             M30:["30m",1800,192], H1:["1h",3600,500], H4:["4h",14400,500],
-             D1:["1d",86400,500] };
+const TWELVE = "https://api.twelvedata.com";
+const TF = { M1:["1m",60], M5:["5m",300], M15:["15m",900],
+             M30:["30m",1800], H1:["1h",3600], H4:["4h",14400],
+             D1:["1d",86400] };
+const TF_TWELVE = { M1:"1min", M5:"5min", M15:"15min", M30:"30min",
+                    H1:"1h", H4:"4h", D1:"1day" };
+const SIMBOL_TWELVE = { XAUUSD:"XAU/USD", EURUSD:"EUR/USD",
+                        GBPUSD:"GBP/USD", USDJPY:"USD/JPY",
+                        BTCUSD:"BTC/USD" };
 const TARGET_CANDLE = 2000;
 const $ = id => document.getElementById(id);
+const ambilKey = () => (localStorage.getItem("twelve_key") || "").trim();
 
 const INDIKATOR = [
   ["smc","Zona SMC",true], ["lawan","Lawan tren",true],
@@ -264,7 +281,7 @@ let chart, series, connection = null;
 let bars = [], zones = [], fvgs = [], srLevels = [], engulfings = [];
 let struktur = [], trenStruktur = 0, swingsMayor = [];
 let maData = [], emaData = [], fibo = null, pivotPP = null;
-let loading = false, exhausted = false, muatKe = 0;
+let loading = false, muatKe = 0;
 let priceSpan = 20, rangeMin = null, rangeMax = null;
 let lastStatus = "", modeLive = true, gambarUlang = false;
 
@@ -408,7 +425,6 @@ function initChart(){
   chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
     mintaGambar();
     if (!r) return;
-    if (r.from < 30) loadHistory(true);
     if (r.to < bars.length - 2) setLive(false);
   });
 
@@ -672,10 +688,10 @@ function mergeBars(incoming){
   incoming.forEach(b => map.set(b.time, b));
   bars = [...map.values()].sort((a,b) => a.time - b.time);
 }
-async function ambilBars(sym, interval, limit, sebelum){
-  let url = `${API}/api/${sym}/ohlc?interval=${interval}&limit=${limit}`;
-  if (sebelum) url += `&to=${encodeURIComponent(new Date(sebelum*1000).toISOString())}`;
-  const res = await fetch(url);
+
+/* Cadangan kalau key kosong / Twelve Data gagal */
+async function ambilBarsBiQuote(sym, interval){
+  const res = await fetch(`${API}/api/${sym}/ohlc?interval=${interval}&limit=500`);
   if (!res.ok) throw new Error("HTTP " + res.status);
   const data = await res.json();
   return (data.bars || []).map(b => ({
@@ -684,30 +700,53 @@ async function ambilBars(sym, interval, limit, sebelum){
   })).filter(b => isFinite(b.close));
 }
 
-/* Ambil data terbaru, lalu otomatis minta mundur berkali-kali
-   sampai terkumpul TARGET_CANDLE atau penyedia berhenti ngasih. */
-async function loadHistory(more, giliran){
-  if (more && (loading || exhausted || !bars.length)) return;
-  if (loading && !more) { /* tetap jalan, giliran yang menentukan */ }
+/* History panjang dari Twelve Data */
+async function ambilBarsTwelve(sym, tf){
+  const key = ambilKey();
+  if (!key) throw new Error("Key belum diisi");
+  const url = TWELVE + "/time_series" +
+    "?symbol=" + encodeURIComponent(SIMBOL_TWELVE[sym]) +
+    "&interval=" + TF_TWELVE[tf] +
+    "&outputsize=" + TARGET_CANDLE +
+    "&timezone=UTC" +
+    "&apikey=" + encodeURIComponent(key);
+  const res = await fetch(url);
+  const data = await res.json();
+  if (data.status === "error" || !data.values)
+    throw new Error(data.message || "Twelve Data menolak");
+  return data.values.map(v => {
+    const teks = v.datetime.includes(" ")
+      ? v.datetime.replace(" ", "T") + "Z"
+      : v.datetime + "T00:00:00Z";
+    return {
+      time: Math.floor(new Date(teks).getTime()/1000),
+      open:+v.open, high:+v.high, low:+v.low, close:+v.close
+    };
+  }).filter(b => isFinite(b.close) && isFinite(b.time)).reverse();
+}
+
+async function loadHistory(giliran){
   loading = true;
   const sym = symbol, tf = timeframe;
   const masihSama = () =>
     (giliran === undefined || giliran === muatKe) &&
     sym === symbol && tf === timeframe;
   try {
-    const [interval, , maks] = TF[tf];
-    if (more){
-      const sebelum = bars[0].time;
-      const got = await ambilBars(sym, interval, maks, sebelum);
-      if (!masihSama()) return;
-      mergeBars(got);
-      if (bars[0].time >= sebelum) exhausted = true;
-      series.setData(bars);
-      saveCache(); infoCandle(); runAnalysis();
-      return;
+    let got = null, sumber = "";
+    if (ambilKey()){
+      try {
+        setStatus("Mengambil history Twelve Data...");
+        got = await ambilBarsTwelve(sym, tf);
+        sumber = "History Twelve Data: " + got.length + " candle";
+      } catch(e){
+        if (masihSama()) setStatus("Twelve Data gagal: " + e.message);
+      }
     }
-
-    const got = await ambilBars(sym, interval, maks);
+    if (!got || !got.length){
+      got = await ambilBarsBiQuote(sym, TF[tf][0]);
+      sumber = ambilKey() ? "Pakai cadangan BiQuote"
+                          : "Key belum diisi, pakai BiQuote";
+    }
     if (!masihSama()) return;
     mergeBars(got);
     series.setData(bars);
@@ -720,33 +759,8 @@ async function loadHistory(more, giliran){
       $("price").textContent = fmt(bars[bars.length-1].close);
       infoCandle();
     }
+    setStatus(sumber);
     runAnalysis();
-
-    /* minta mundur otomatis */
-    let percobaan = 0;
-    while (bars.length < TARGET_CANDLE && !exhausted && percobaan < 30){
-      if (!masihSama()) return;
-      percobaan++;
-      const sebelum = bars[0].time;
-      setStatus("Mengambil data lama... " + bars.length + " candle");
-      let lama;
-      try {
-        lama = await ambilBars(sym, interval, maks, sebelum);
-      } catch(e){ break; }
-      if (!masihSama()) return;
-      mergeBars(lama);
-      if (bars[0].time >= sebelum){ exhausted = true; break; }
-      series.setData(bars);
-      saveCache(); infoCandle();
-      if (modeLive) tampilkanAwal();
-      runAnalysis();
-    }
-    if (masihSama()){
-      setStatus(exhausted
-        ? "Data lama mentok di " + bars.length + " candle"
-        : "Data terkumpul " + bars.length + " candle");
-      infoCandle();
-    }
   } catch(e){
     if (sym === symbol) setStatus("Gagal muat candle: " + e.message);
   } finally { loading = false; }
@@ -754,7 +768,7 @@ async function loadHistory(more, giliran){
 
 async function loadAux(sym){
   try {
-    const h1 = await ambilBars(sym, "1h", 500);
+    const h1 = await ambilBarsBiQuote(sym, "1h");
     if (sym !== symbol) return;
     maData = [];
     for (let i = 23; i < h1.length; i++){
@@ -765,7 +779,7 @@ async function loadAux(sym){
     mintaGambar();
   } catch(e){}
   try {
-    const d1 = await ambilBars(sym, "1d", 10);
+    const d1 = await ambilBarsBiQuote(sym, "1d");
     if (sym !== symbol || d1.length < 2) return;
     const kemarin = d1[d1.length-2];
     pivotPP = (kemarin.high + kemarin.low + kemarin.close) / 3;
@@ -777,7 +791,8 @@ function onTick(bid){
   if (!isFinite(bid) || bid <= 0) return;
   $("price").textContent = fmt(bid);
   $("lastUpdate").textContent = new Date().toLocaleTimeString("id-ID");
-  if (!loading) setStatus("LIVE · BiQuote");
+  if (!loading && lastStatus.indexOf("Twelve") < 0)
+    setStatus("LIVE · BiQuote");
   const dur = TF[timeframe][1];
   const t = Math.floor(Date.now()/1000 / dur) * dur;
   if (!bars.length){
@@ -819,7 +834,7 @@ async function connect(){
   connection.onreconnecting(() => setStatus("Terputus, menyambung lagi..."));
   connection.onreconnected(async () => {
     await connection.invoke("Subscribe", [symbol]);
-    loadHistory(false);
+    loadHistory();
   });
   connection.onclose(() => {
     setStatus("Terputus, mencoba lagi...");
@@ -827,12 +842,12 @@ async function connect(){
   });
   await connection.start();
   await connection.invoke("Subscribe", [symbol]);
-  setStatus("Terhubung · menunggu tick");
+  if (!ambilKey()) setStatus("Terhubung · menunggu tick");
 }
 
 async function reload(simbolLama){
   const giliran = ++muatKe;
-  bars = loadCache(); exhausted = false;
+  bars = loadCache();
   zones = []; fvgs = []; srLevels = []; engulfings = []; struktur = [];
   trenStruktur = 0; swingsMayor = []; maData = []; emaData = [];
   fibo = null; pivotPP = null;
@@ -855,7 +870,7 @@ async function reload(simbolLama){
     $("price").textContent = fmt(bars[bars.length-1].close);
   }
   loadAux(symbol);
-  await loadHistory(false, giliran);
+  await loadHistory(giliran);
   if (connection && connection.state === signalR.HubConnectionState.Connected){
     if (simbolLama && simbolLama !== symbol)
       await connection.invoke("Unsubscribe", [simbolLama]);
@@ -1241,9 +1256,25 @@ $("settingSymbol").addEventListener("change", e => gantiSimbol(e.target.value));
 $("timeframe").addEventListener("change", e => gantiTimeframe(e.target.value));
 $("settingTimeframe").addEventListener("change", e => gantiTimeframe(e.target.value));
 
+/* Kolom API key */
+function tampilKeyStatus(){
+  $("keyStatus").textContent = ambilKey()
+    ? "Key tersimpan di HP ini (" + ambilKey().length + " karakter)"
+    : "Key belum diisi, history masih pakai BiQuote";
+}
+$("simpanKey").addEventListener("click", () => {
+  const isi = $("apiKey").value.trim();
+  if (isi) localStorage.setItem("twelve_key", isi);
+  else localStorage.removeItem("twelve_key");
+  $("apiKey").value = "";
+  tampilKeyStatus();
+  reload();
+});
+
 $("timeframe").value = timeframe;
 $("settingTimeframe").value = timeframe;
 buatIndikator();
+tampilKeyStatus();
 initChart();
 reload();
 connect().catch(e => setStatus("Koneksi gagal: " + e.message));
