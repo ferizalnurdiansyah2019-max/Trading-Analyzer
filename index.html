@@ -216,7 +216,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 4.5.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 4.6.0</div>
   </div>
 </section>
 
@@ -235,6 +235,7 @@ const API = "https://biquote.io";
 const TF = { M1:["1m",60,192], M5:["5m",300,192], M15:["15m",900,192],
              M30:["30m",1800,192], H1:["1h",3600,500], H4:["4h",14400,500],
              D1:["1d",86400,500] };
+const TARGET_CANDLE = 2000;
 const $ = id => document.getElementById(id);
 
 const INDIKATOR = [
@@ -313,6 +314,10 @@ function tampilkanAwal(){
 function zoomHarga(faktor){
   priceSpan = Math.min(Math.max(priceSpan * faktor, 0.0001), 100000);
   if (rangeMin !== null) setPriceRange((rangeMin + rangeMax) / 2);
+}
+function infoCandle(){
+  $("chartInfo").textContent = symbol + " · " + timeframe +
+    " · " + bars.length + " candle";
 }
 
 function initChart(){
@@ -415,7 +420,7 @@ function initChart(){
       priceSpan = defaultSpan();
       setPriceRange(bars[bars.length-1].close);
     }
-    $("chartInfo").textContent = symbol + " · " + timeframe;
+    infoCandle();
     mintaGambar();
   });
 
@@ -667,8 +672,10 @@ function mergeBars(incoming){
   incoming.forEach(b => map.set(b.time, b));
   bars = [...map.values()].sort((a,b) => a.time - b.time);
 }
-async function ambilBars(sym, interval, limit){
-  const res = await fetch(`${API}/api/${sym}/ohlc?interval=${interval}&limit=${limit}`);
+async function ambilBars(sym, interval, limit, sebelum){
+  let url = `${API}/api/${sym}/ohlc?interval=${interval}&limit=${limit}`;
+  if (sebelum) url += `&to=${encodeURIComponent(new Date(sebelum*1000).toISOString())}`;
+  const res = await fetch(url);
   if (!res.ok) throw new Error("HTTP " + res.status);
   const data = await res.json();
   return (data.bars || []).map(b => ({
@@ -677,38 +684,69 @@ async function ambilBars(sym, interval, limit){
   })).filter(b => isFinite(b.close));
 }
 
+/* Ambil data terbaru, lalu otomatis minta mundur berkali-kali
+   sampai terkumpul TARGET_CANDLE atau penyedia berhenti ngasih. */
 async function loadHistory(more, giliran){
   if (more && (loading || exhausted || !bars.length)) return;
+  if (loading && !more) { /* tetap jalan, giliran yang menentukan */ }
   loading = true;
   const sym = symbol, tf = timeframe;
+  const masihSama = () =>
+    (giliran === undefined || giliran === muatKe) &&
+    sym === symbol && tf === timeframe;
   try {
     const [interval, , maks] = TF[tf];
-    let url = `${API}/api/${sym}/ohlc?interval=${interval}&limit=${maks}`;
-    if (more) url += `&to=${encodeURIComponent(new Date(bars[0].time*1000).toISOString())}`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    if (giliran !== undefined && giliran !== muatKe) return;
-    if (sym !== symbol || tf !== timeframe) return;
-    const got = (data.bars || []).map(b => ({
-      time: Math.floor(new Date(b.openTime).getTime()/1000),
-      open:+b.open, high:+b.high, low:+b.low, close:+b.close
-    })).filter(b => isFinite(b.close));
-    const sebelum = bars.length ? bars[0].time : null;
+    if (more){
+      const sebelum = bars[0].time;
+      const got = await ambilBars(sym, interval, maks, sebelum);
+      if (!masihSama()) return;
+      mergeBars(got);
+      if (bars[0].time >= sebelum) exhausted = true;
+      series.setData(bars);
+      saveCache(); infoCandle(); runAnalysis();
+      return;
+    }
+
+    const got = await ambilBars(sym, interval, maks);
+    if (!masihSama()) return;
     mergeBars(got);
-    if (more && sebelum !== null && bars[0].time >= sebelum) exhausted = true;
     series.setData(bars);
     saveCache();
-    if (!more && bars.length){
+    if (bars.length){
       setLive(true);
       tampilkanAwal();
       priceSpan = defaultSpan();
       setPriceRange(bars[bars.length-1].close);
       $("price").textContent = fmt(bars[bars.length-1].close);
-      $("chartInfo").textContent = symbol + " · " + timeframe +
-        " · " + bars.length + " candle";
+      infoCandle();
     }
     runAnalysis();
+
+    /* minta mundur otomatis */
+    let percobaan = 0;
+    while (bars.length < TARGET_CANDLE && !exhausted && percobaan < 30){
+      if (!masihSama()) return;
+      percobaan++;
+      const sebelum = bars[0].time;
+      setStatus("Mengambil data lama... " + bars.length + " candle");
+      let lama;
+      try {
+        lama = await ambilBars(sym, interval, maks, sebelum);
+      } catch(e){ break; }
+      if (!masihSama()) return;
+      mergeBars(lama);
+      if (bars[0].time >= sebelum){ exhausted = true; break; }
+      series.setData(bars);
+      saveCache(); infoCandle();
+      if (modeLive) tampilkanAwal();
+      runAnalysis();
+    }
+    if (masihSama()){
+      setStatus(exhausted
+        ? "Data lama mentok di " + bars.length + " candle"
+        : "Data terkumpul " + bars.length + " candle");
+      infoCandle();
+    }
   } catch(e){
     if (sym === symbol) setStatus("Gagal muat candle: " + e.message);
   } finally { loading = false; }
@@ -739,7 +777,7 @@ function onTick(bid){
   if (!isFinite(bid) || bid <= 0) return;
   $("price").textContent = fmt(bid);
   $("lastUpdate").textContent = new Date().toLocaleTimeString("id-ID");
-  setStatus("LIVE · BiQuote");
+  if (!loading) setStatus("LIVE · BiQuote");
   const dur = TF[timeframe][1];
   const t = Math.floor(Date.now()/1000 / dur) * dur;
   if (!bars.length){
@@ -805,7 +843,7 @@ async function reload(simbolLama){
   $("price").textContent = "-";
   $("change").textContent = "";
   $("lastUpdate").textContent = "";
-  $("chartInfo").textContent = symbol + " · " + timeframe;
+  infoCandle();
   $("supplyZones").innerHTML = "";
   $("demandZones").innerHTML = "";
   series.applyOptions({ priceFormat:{ type:"price", precision:digits(),
@@ -960,10 +998,6 @@ function detectFVG(){
   fvgs = [atasHarga, bawahHarga].filter(Boolean);
 }
 
-/* OB dijangkar ke swing mayor:
-   supply nempel di H, demand nempel di L.
-   Candle asal = candle berlawanan terakhir di sekitar titik swing itu,
-   bukan candle di pullback kecil sesudahnya. */
 function detectZones(){
   zones = [];
   if (bars.length < 30 || !swingsMayor.length) return;
@@ -973,8 +1007,6 @@ function detectZones(){
 
   swingsMayor.forEach(sw => {
     const supply = sw.jenis === "H";
-    /* cari candle asal mundur dari titik swing, maksimal 3 candle,
-       yang berlawanan arah gerakan pergi */
     let idxAsal = -1;
     for (let i = sw.idx; i >= Math.max(0, sw.idx - 3); i--){
       const b = bars[i];
@@ -983,8 +1015,6 @@ function detectZones(){
     }
     if (idxAsal < 0) idxAsal = sw.idx;
     const asal = bars[idxAsal];
-
-    /* gerakan pergi diukur dari titik swing, bukan dari asal */
     const sesudah = bars.slice(sw.idx + 1, Math.min(sw.idx + 11, bars.length));
     if (sesudah.length < 3) return;
     const pergi = supply
