@@ -251,7 +251,7 @@ perkiraan dari sumber publik, bisa kurang tepat. Selalu cek ulang dengan chart s
 <div class="panel"><div class="section-title">STATUS KONEKSI</div>
 <div class="muted" id="connectionStatus">-</div></div>
 <div class="panel"><div class="section-title">APPLICATION INFORMATION</div>
-<div class="muted">Trading Analyzer<br>Created by: Ferizal Nurdiansyah<br>Version: 6.9.0</div></div>
+<div class="muted">Trading Analyzer<br>Created by: Ferizal Nurdiansyah<br>Version: 6.9.1</div></div>
 </section>
 </div>
 <footer>
@@ -689,7 +689,7 @@ async function reload(lama){const giliran=++muatKe;
   setPriceRange(hargaKini());$("price").textContent=fmt(hargaKini());infoCandle();}
  loadAux(symbol);await loadHistory(giliran);
  if(connection&&connection.state===signalR.HubConnectionState.Connected){
-  if(lama&&lama!==symbol)await connection.invoke("Unsubscribe",);
+  if(lama&&lama!==symbol)await connection.invoke("Unsubscribe",[lama]);
   await connection.invoke("Subscribe",[symbol]);}}
 function detectStructure(){struktur=[];trenStruktur=0;swingsMayor=[];
  if(bars.length<30)return;const A=atr(),swings=[];
@@ -1051,7 +1051,7 @@ function runAnalysis(){if(bars.length<20)return;
    " di "+fmt(e.harga)).join("<br>");
  if(symbol!==rekSimbol||Date.now()-rekTerakhir>60000){
   rekTerakhir=Date.now();rekSimbol=symbol;muatTrenMulti();}}
-let kalender=[],filterMU="Semua",filterHari=null,headlineTerakhir=[];
+ let kalender=[],filterMU="Semua",filterHari=null,headlineTerakhir=[];
 let timerHitung=null,timerKalender=null,timerHeadline=null;
 const MU_SIMBOL={XAUUSD:["USD"],EURUSD:["EUR","USD"],GBPUSD:["GBP","USD"],
  USDJPY:["USD","JPY"],BTCUSD:["USD"]};
@@ -1075,20 +1075,61 @@ async function ambilLewatProxy(url){
  }catch(e){terakhir=e;}}
  throw terakhir||new Error("semua jalur gagal");}
 async function muatKalender(){
- try{const teks=await ambilLewatProxy(
+ const normalDampak=v=>{
+  const s=String(v??"").toLowerCase();
+  if(s==="high"||s==="3")return"High";
+  if(s==="medium"||s==="med"||s==="2")return"Medium";
+  if(s==="holiday")return"Holiday";
+  return"Low";};
+ const dariPipAtlas=async()=>{
+  const res=await fetch("https://pipatlas.com/api/calendar");
+  if(!res.ok)throw new Error("HTTP "+res.status);
+  const data=await res.json();
+  const daftar=data.events||data||[];
+  if(!daftar.length)throw new Error("kosong");
+  return daftar.map(e=>({judul:e.name||e.title||"",
+   mataUang:e.currency||e.country||"",
+   waktu:new Date(e.date||e.time),
+   dampak:normalDampak(e.impact),
+   forecast:e.forecast??"",previous:e.previous??"",
+   actual:e.actual??""}));};
+ const dariBiQuote=async()=>{
+  const peta={US:"USD",EU:"EUR",GB:"GBP",UK:"GBP",JP:"JPY",
+   CA:"CAD",AU:"AUD",NZ:"NZD",CH:"CHF",CN:"CNY"};
+  const res=await fetch(API+"/api/calendar?limit=500");
+  if(!res.ok)throw new Error("HTTP "+res.status);
+  const daftar=await res.json();
+  if(!Array.isArray(daftar)||!daftar.length)throw new Error("kosong");
+  return daftar.map(e=>({judul:e.name||e.title||"",
+   mataUang:peta[e.countryCode]||e.currency||e.countryCode||"",
+   waktu:new Date(e.time||e.date),
+   dampak:normalDampak(e.importance??e.impact),
+   forecast:e.forecast??"",previous:e.previous??"",
+   actual:e.actual??""}));};
+ const dariLama=async()=>{
+  const teks=await ambilLewatProxy(
    "https://nfs.faireconomy.media/ff_calendar_thisweek.json");
-  kalender=JSON.parse(teks).map(e=>({judul:e.title,mataUang:e.country,
-   waktu:new Date(e.date),dampak:e.impact,forecast:e.forecast||"",
-   previous:e.previous||"",actual:e.actual||""}))
-   .filter(e=>isFinite(e.waktu)).sort((a,b)=>a.waktu-b.waktu);
-  $("newsUpdate").textContent="● Realtime · WIB · diperbarui "+
-   new Date().toLocaleTimeString("id-ID");
- }catch(e){$("newsIntinya").textContent=
-  "Kalender rilis gagal dimuat: "+e.message+
+  return JSON.parse(teks).map(e=>({judul:e.title,
+   mataUang:e.country,waktu:new Date(e.date),
+   dampak:normalDampak(e.impact),forecast:e.forecast||"",
+   previous:e.previous||"",actual:e.actual||""}));};
+ let terakhir=null;
+ for(const sumber of[dariPipAtlas,dariBiQuote,dariLama]){
+  try{
+   const hasil=(await sumber())
+    .filter(e=>e.judul&&isFinite(e.waktu))
+    .sort((a,b)=>a.waktu-b.waktu);
+   if(!hasil.length)throw new Error("kosong");
+   kalender=hasil;
+   $("newsUpdate").textContent="● Realtime · WIB · diperbarui "+
+    new Date().toLocaleTimeString("id-ID");
+   renderNews();return;
+  }catch(e){terakhir=e;}}
+ $("newsIntinya").textContent=
+  "Kalender rilis gagal dimuat: "+(terakhir?terakhir.message:"")+
   ". Dicoba lagi otomatis 60 detik lagi.";
-  $("newsFundamental").textContent=
-  "Analisa fundamental belum bisa dibuat karena kalender gagal dimuat: "+
-  e.message;}
+ $("newsFundamental").textContent=
+  "Analisa fundamental belum bisa dibuat karena kalender gagal dimuat.";
  renderNews();}
 function muatNews(){
  const jam=new Date().getHours();
@@ -1106,50 +1147,51 @@ function renderFundamental(){const el=$("newsFundamental");
  const besar=hariIni.filter(e=>e.dampak==="High");
  const sedang=hariIni.filter(e=>e.dampak==="Medium");
  const sisa=besar.filter(e=>e.waktu>kini);
- const sudah=besar.filter(e=>e.waktu<=kini&&e.actual);
+ const sudah=besar.filter(e=>e.waktu<=kini&&
+  e.actual!==""&&e.actual!==null&&e.actual!==undefined);
  const angka=s=>parseFloat(String(s).replace(/[^0-9.\-]/g,""));
- let arahUSD=0;const catatan=[];
+ const kebalik=t=>/unemployment|jobless|claims/i.test(t);
+ let arahUSD=0;const catatan=[],prediksi=[];
  sudah.forEach(e=>{const a=angka(e.actual),f=angka(e.forecast);
   if(!isFinite(a)||!isFinite(f)||a===f)return;
-  const lebih=a>f;
-  if(/unemployment|jobless/i.test(e.judul)){
-   arahUSD+=lebih?-1:1;
-   catatan.push(e.judul+" aktual "+e.actual+" vs forecast "+e.forecast+
-    ", "+(lebih?"lebih buruk untuk USD":"lebih baik untuk USD")+".");}
-  else{arahUSD+=lebih?1:-1;
-   catatan.push(e.judul+" aktual "+e.actual+" vs forecast "+e.forecast+
-    ", "+(lebih?"di atas perkiraan, USD cenderung menguat":
-    "di bawah perkiraan, USD cenderung melemah")+".");}});
+  const lebih=a>f,baik=kebalik(e.judul)?!lebih:lebih;
+  arahUSD+=baik?1:-1;
+  catatan.push(e.judul+" aktual "+e.actual+" vs forecast "+e.forecast+
+   ", "+(baik?"lebih baik untuk USD":"lebih buruk untuk USD")+".");});
+ sisa.forEach(e=>{const f=angka(e.forecast),p=angka(e.previous);
+  if(!isFinite(f)||!isFinite(p)||f===p)return;
+  const lebih=f>p,baik=kebalik(e.judul)?!lebih:lebih;
+  arahUSD+=baik?.5:-.5;
+  prediksi.push(e.judul+" jam "+jamWIB(e.waktu)+" WIB, forecast "+
+   e.forecast+" vs previous "+e.previous+". Kalau sesuai forecast, "+
+   (baik?"USD cenderung menguat":"USD cenderung melemah")+".");});
  const emas=symbol==="XAUUSD";
  let kesimpulan;
  if(!besar.length&&!sedang.length)
   kesimpulan="Hari ini tidak ada rilis penting untuk "+symbol+
-   ". Fundamental cenderung tenang, arah lebih ditentukan teknikal dan sentimen risiko.";
- else if(!sisa.length&&!sudah.length)
-  kesimpulan="Rilis penting hari ini sudah lewat atau belum ada angka aktual. "+
-   "Belum ada dorongan fundamental baru untuk "+symbol+".";
+   ". Fundamental cenderung tenang, arah lebih ditentukan teknikal.";
  else if(arahUSD>0)
-  kesimpulan="Data yang sudah rilis cenderung menguatkan USD."+
-   (emas?" Untuk emas itu tekanan turun, jadi area Demand perlu konfirmasi lebih kuat, dan Supply searah tekanan fundamental."
-    :" Perhatikan arah pasangan mata uangnya terhadap USD.");
+  kesimpulan="Data dan forecast cenderung menguatkan USD."+
+   (emas?" Untuk emas itu tekanan turun, Demand perlu konfirmasi lebih kuat, Supply searah tekanan fundamental.":"");
  else if(arahUSD<0)
-  kesimpulan="Data yang sudah rilis cenderung melemahkan USD."+
-   (emas?" Untuk emas itu dukungan naik, jadi Demand searah dorongan fundamental, Supply lawan arah perlu hati-hati."
-    :" Perhatikan arah pasangan mata uangnya terhadap USD.");
- else kesimpulan="Belum ada kejutan data yang jelas. Fundamental masih menunggu rilis berikutnya.";
+  kesimpulan="Data dan forecast cenderung melemahkan USD."+
+   (emas?" Untuk emas itu dukungan naik, Demand searah dorongan fundamental, Supply lawan arah perlu hati-hati.":"");
+ else kesimpulan="Belum ada kejutan data yang jelas.";
  const risiko=sisa.length?
   "Risiko terbesar: "+sisa.map(e=>e.mataUang+" "+e.judul+" jam "+
    jamWIB(e.waktu)+" WIB").join(", ")+
-   ". Di sekitar jam itu spread bisa melebar dan harga bisa menyapu SL dua arah."
-  :"Tidak ada rilis berdampak tinggi tersisa hari ini untuk "+symbol+".";
+   ". Spread bisa melebar dan harga bisa menyapu SL dua arah."
+  :"Tidak ada rilis berdampak tinggi tersisa hari ini.";
  const sentimen=headlineTerakhir.length?
   "Dari headline: "+headlineTerakhir.slice(0,3).join(" · ")+".":"";
  el.innerHTML="<b>Kesimpulan:</b> "+kesimpulan+"<br>"+
+  (prediksi.length?"<b>Prediksi sebelum rilis:</b><br>• "+
+   prediksi.join("<br>• ")+"<br>":"")+
   (catatan.length?"<b>Data yang sudah rilis:</b><br>• "+
    catatan.join("<br>• ")+"<br>":"")+
   "<b>Yang perlu diwaspadai:</b> "+risiko+
   (sentimen?"<br>"+sentimen:"")+
-  "<br><span class='muted'>Ini bacaan dari kalender dan headline publik, bukan kepastian arah. Tetap tunggu harga masuk area di chart.</span>";}
+  "<br><span class='muted'>Prediksi dari forecast dan previous, bukan kepastian. Tetap tunggu harga masuk area.</span>";}
 function renderNews(){if(!kalender.length)return;const kini=new Date();
  const hariIni=kalender.filter(e=>samaHari(e.waktu,kini));
  const besar=hariIni.filter(e=>e.dampak==="High"&&relevan(e));
@@ -1178,7 +1220,7 @@ function renderNews(){if(!kalender.length)return;const kini=new Date();
  $("newsDisorot").innerHTML=sorot?"<b>Disorot minggu ini</b><br>"+
   sorot.waktu.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",
    month:"long"})+" · "+jamWIB(sorot.waktu)+" WIB · "+sorot.mataUang+" "+
-  sorot.judul+(sorot.forecast?"<br>Forecast "+sorot.forecast+
+  sorot.judul+(sorot.forecast!==""?"<br>Forecast "+sorot.forecast+
    " · Previous "+sorot.previous:"")
   :"<b>Disorot minggu ini</b><br>Tidak ada rilis besar tersisa minggu ini.";
  renderFilterNews();renderKalender();renderCountdown();}
@@ -1210,8 +1252,8 @@ function renderKalender(){
   '<div class="rilis-baris"><div class="rilis-jam">'+jamWIB(e.waktu)+
   '</div><div class="dampak dampak-'+e.dampak+'"></div>'+
   '<div class="rilis-utama"><b>'+e.mataUang+"</b> "+e.judul+
-  (e.actual?"<br>Aktual <b>"+e.actual+"</b>":"")+
-  (e.forecast?"<br>Forecast "+e.forecast+" · Previous "+e.previous:"")+
+  (e.actual!==""&&e.actual!==null?"<br>Aktual <b>"+e.actual+"</b>":"")+
+  (e.forecast!==""?"<br>Forecast "+e.forecast+" · Previous "+e.previous:"")+
   "</div></div>").join("")
   :'<div class="muted">Tidak ada rilis untuk filter ini.</div>';}
 function renderCountdown(){
@@ -1233,7 +1275,7 @@ function renderCountdown(){
   berikut.judul+"</b><br>"+
   berikut.waktu.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",
    month:"long"})+" · "+jamWIB(berikut.waktu)+" WIB"+
-  (berikut.forecast?"<br>Forecast "+berikut.forecast+
+  (berikut.forecast!==""?"<br>Forecast "+berikut.forecast+
    " · Previous "+berikut.previous:"")+"</div>";}
 async function muatHeadlines(){
  const topikDari=t=>/gold|xau/i.test(t)?"Emas":
@@ -1402,36 +1444,4 @@ function navigate(pageId,btn){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  document.querySelectorAll("footer button").forEach(b=>b.classList.remove("active"));
  $(pageId).classList.add("active");btn.classList.add("active");
- if(pageId==="pageChart"){chart.applyOptions({width:$("chart").clientWidth});
-  mintaGambar();}
- if(pageId==="pageAnalysis"){renderRekomendasi();muatTrenMulti();}
- if(pageId==="pageNews")muatNews();
- if(pageId==="pageJournal")renderJurnal();}
-document.querySelectorAll("footer button").forEach(b=>
- b.onclick=()=>navigate(b.dataset.page,b));
-function gantiSimbol(baru){const lama=symbol;symbol=baru;
- $("symbolTitle").textContent=symbol;$("rekSimbol").textContent=symbol;
- $("symbol").value=symbol;$("settingSymbol").value=symbol;reload(lama);}
-function gantiTimeframe(baru){timeframe=baru;
- $("timeframe").value=timeframe;$("settingTimeframe").value=timeframe;reload();}
-$("symbol").onchange=e=>gantiSimbol(e.target.value);
-$("settingSymbol").onchange=e=>gantiSimbol(e.target.value);
-$("timeframe").onchange=e=>gantiTimeframe(e.target.value);
-$("settingTimeframe").onchange=e=>gantiTimeframe(e.target.value);
-$("modeOtomatis").onclick=()=>{modeInst="otomatis";
- localStorage.setItem("mode_inst",modeInst);terapkanMode();};
-$("modeManual").onclick=()=>{modeInst="manual";
- localStorage.setItem("mode_inst",modeInst);terapkanMode();};
-function tampilKeyStatus(){$("keyStatus").textContent=ambilKey()?
- "Key tersimpan di HP ini ("+ambilKey().length+" karakter)"
- :"Key belum diisi, history masih pakai BiQuote";}
-$("simpanKey").onclick=()=>{const isi=$("apiKey").value.trim();
- if(isi)localStorage.setItem("twelve_key",isi);
- else localStorage.removeItem("twelve_key");
- $("apiKey").value="";tampilKeyStatus();reload();};
-$("timeframe").value=timeframe;$("settingTimeframe").value=timeframe;
-buatIndikator();tampilKeyStatus();pasangJurnal();initChart();reload();muatNews();
-connect().catch(e=>setStatus("Koneksi gagal: "+e.message));
-</script>
-</body>
-</html>
+ if(pageId==
