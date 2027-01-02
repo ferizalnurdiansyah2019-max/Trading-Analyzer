@@ -226,7 +226,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 5.0.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 5.2.0</div>
   </div>
 </section>
 
@@ -291,7 +291,6 @@ const digits = () => symbol === "USDJPY" ? 3 :
 const fmt = p => p.toFixed(digits());
 const tumpang = (a1,a2,b1,b2) => a2 <= b1 && a1 >= b2;
 const zonaHidup = () => zones.filter(z => !z.tembus);
-/* Batas gerakan yang dianggap tidak bergerak, per simbol */
 const batasDatar = () =>
   (symbol === "XAUUSD" || symbol === "BTCUSD") ? 0.05 :
   symbol === "USDJPY" ? 0.005 : 0.00005;
@@ -324,10 +323,20 @@ function setPriceRange(center){
   });
   mintaGambar();
 }
+/* Skala awal dari 100 candle terakhir, tapi pencilan dibuang:
+   pakai persentil 5 dan 95, dan dibatasi 0,1% sampai 3% harga.
+   Satu candle nyasar tidak bisa lagi menarik skala. */
 function defaultSpan(){
   if (bars.length < 30) return 20;
   const r = bars.slice(-100);
-  return (Math.max(...r.map(b=>b.high)) - Math.min(...r.map(b=>b.low))) * 1.1 || 20;
+  const harga = r[r.length-1].close;
+  const highs = r.map(b => b.high).sort((a,b) => a-b);
+  const lows  = r.map(b => b.low).sort((a,b) => a-b);
+  const atas  = highs[Math.floor(highs.length * 0.95)];
+  const bawah = lows[Math.floor(lows.length * 0.05)];
+  let span = (atas - bawah) * 1.4;
+  span = Math.min(Math.max(span, harga * 0.001), harga * 0.03);
+  return span || 20;
 }
 function tampilkanAwal(){
   chart.timeScale().setVisibleLogicalRange({
@@ -620,27 +629,16 @@ function drawOverlay(){
           null, "rgba(229,184,92,0.9)", false, 2);
   }
 
-  if (inst("ma24") && maData.length){
-    const candlePerJam = Math.max(1, Math.round(3600 / TF[timeframe][1]));
-    const nilaiDi = i => {
-      const mundur = (bars.length - 1 - i) / candlePerJam;
-      const idx = maData.length - 1 - mundur;
-      const i0 = Math.floor(idx), i1 = Math.ceil(idx);
-      if (i0 < 0 || i1 >= maData.length) return null;
-      if (i0 === i1) return maData[i0].value;
-      return maData[i0].value +
-        (maData[i1].value - maData[i0].value) * (idx - i0);
-    };
+  /* MA24 dari candle chart sendiri, titiknya nempel per candle */
+  if (inst("ma24") && maData.length > 1){
     ctx.lineWidth = 2;
-    const mulai = Math.max(1, bars.length - 3000);
-    for (let i = mulai; i < bars.length; i++){
-      const v1 = nilaiDi(i-1), v2 = nilaiDi(i);
-      if (v1 === null || v2 === null) continue;
-      const x1 = X(bars[i-1].time), y1 = Y(v1);
-      const x2 = X(bars[i].time), y2 = Y(v2);
+    const titik = maData.slice(-3000);
+    for (let i = 1; i < titik.length; i++){
+      const x1 = X(titik[i-1].time), y1 = Y(titik[i-1].value);
+      const x2 = X(titik[i].time),   y2 = Y(titik[i].value);
       if (x1 === null || x2 === null || y1 === null || y2 === null) continue;
       if (x2 < 0 || x1 > kanan) continue;
-      ctx.strokeStyle = bars[i].close >= v2 ? "#c9a227" : "#e45c68";
+      ctx.strokeStyle = titik[i].close >= titik[i].value ? "#c9a227" : "#e45c68";
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     }
   }
@@ -713,20 +711,31 @@ async function loadCache(){
 async function saveCache(){
   try {
     const db = await bukaDB();
-    const simpan = bars.slice(-TARGET[timeframe] - 5000);
+    const simpan = bars.slice(-TARGET[timeframe]);
     db.transaction("candle", "readwrite").objectStore("candle")
       .put(simpan, cacheKey());
   } catch(e){}
 }
-/* Buang candle libur: gerakannya nyaris nol dan harganya
-   sama dengan candle sebelumnya, beruntun panjang */
+/* Buang candle libur.
+   Saringan waktu: forex/emas tutup akhir pekan.
+   Saringan harga: body diam dan close tidak pindah.
+   Wick diabaikan, pas libur spread bikin wick tetap gerak. */
 function saringDatar(daftar){
   const batas = batasDatar();
   const hasil = [];
   daftar.forEach(b => {
+    if (symbol !== "BTCUSD"){
+      const d = new Date(b.time * 1000);
+      const hari = d.getUTCDay();
+      const jam = d.getUTCHours();
+      if (hari === 6) return;
+      if (hari === 0 && jam < 21) return;
+      if (hari === 5 && jam >= 22) return;
+    }
     const sebelum = hasil[hasil.length-1];
-    const datar = (b.high - b.low) <= batas;
-    if (datar && sebelum && Math.abs(b.close - sebelum.close) <= batas)
+    const bodyDiam = Math.abs(b.close - b.open) <= batas;
+    if (bodyDiam && sebelum &&
+        Math.abs(b.close - sebelum.close) <= batas)
       return;
     hasil.push(b);
   });
@@ -736,6 +745,8 @@ function mergeBars(incoming){
   const map = new Map(bars.map(b => [b.time, b]));
   incoming.forEach(b => map.set(b.time, b));
   bars = saringDatar([...map.values()].sort((a,b) => a.time - b.time));
+  if (bars.length > TARGET[timeframe])
+    bars = bars.slice(-TARGET[timeframe]);
 }
 
 /* ================= DATA ================= */
@@ -793,6 +804,8 @@ async function loadHistory(giliran){
         mergeBars(await ambilPotongTwelve(sym, tf));
         if (!masihSama()) return;
         series.setData(bars); tampilkanAwal(); infoCandle();
+        priceSpan = defaultSpan();
+        setPriceRange(bars[bars.length-1].close);
         let percobaan = 0;
         while (bars.length < target && percobaan < 20){
           percobaan++;
@@ -800,8 +813,9 @@ async function loadHistory(giliran){
           setStatus("Mengambil history... " + bars.length + " / " + target + " candle");
           const potong = await ambilPotongTwelve(sym, tf, sebelum);
           if (!masihSama()) return;
+          const awalLama = bars[0].time;
           mergeBars(potong);
-          if (bars[0].time > sebelum) break;
+          if (bars[0].time >= awalLama) break;
           series.setData(bars); tampilkanAwal(); infoCandle();
           saveCache();
           await new Promise(r => setTimeout(r, 300));
@@ -836,17 +850,6 @@ async function loadHistory(giliran){
 
 async function loadAux(sym){
   try {
-    const h1 = await ambilBarsBiQuote(sym, "1h");
-    if (sym !== symbol) return;
-    maData = [];
-    for (let i = 23; i < h1.length; i++){
-      let s = 0;
-      for (let j = i-23; j <= i; j++) s += h1[j].close;
-      maData.push({ time: h1[i].time, value: s/24 });
-    }
-    mintaGambar();
-  } catch(e){}
-  try {
     const d1 = await ambilBarsBiQuote(sym, "1d");
     if (sym !== symbol || d1.length < 2) return;
     const kemarin = d1[d1.length-2];
@@ -857,6 +860,13 @@ async function loadAux(sym){
 
 function onTick(bid){
   if (!isFinite(bid) || bid <= 0) return;
+  /* Tick yang melompat jauh dari close terakhir itu feed beda
+     harga, bukan gerakan pasar. Tolak, biar tidak lahir candle
+     wick raksasa yang menarik skala. */
+  if (bars.length){
+    const terakhir = bars[bars.length-1].close;
+    if (Math.abs(bid - terakhir) / terakhir > 0.04) return;
+  }
   $("price").textContent = fmt(bid);
   $("lastUpdate").textContent = new Date().toLocaleTimeString("id-ID");
   if (!loading && lastStatus.indexOf("Twelve") < 0)
@@ -872,7 +882,7 @@ function onTick(bid){
   }
   let last = bars[bars.length-1];
   if (t > last.time && Math.abs(bid - last.close) <= batasDatar() &&
-      (last.high - last.low) <= batasDatar()){
+      Math.abs(last.close - last.open) <= batasDatar()){
     return; /* pasar libur, jangan buat candle datar baru */
   }
   if (t > last.time){
@@ -906,7 +916,7 @@ async function connect(){
   connection.onreconnecting(() => setStatus("Terputus, menyambung lagi..."));
   connection.onreconnected(async () => {
     await connection.invoke("Subscribe", [symbol]);
-    loadHistory();
+    loadHistory(++muatKe);
   });
   connection.onclose(() => {
     setStatus("Terputus, mencoba lagi...");
@@ -923,7 +933,10 @@ async function reload(simbolLama){
   zones = []; fvgs = []; srLevels = []; engulfings = []; struktur = [];
   trenStruktur = 0; swingsMayor = []; maData = []; emaData = [];
   fibo = null; pivotPP = null;
+  /* Skala direset paksa, tidak warisan simbol/timeframe sebelumnya */
   rangeMin = rangeMax = null;
+  priceSpan = symbol === "BTCUSD" ? 600 : 20;
+  setLive(true);
   series.setData(bars);
   series.setMarkers([]);
   $("symbolTitle").textContent = symbol;
@@ -936,6 +949,8 @@ async function reload(simbolLama){
   series.applyOptions({ priceFormat:{ type:"price", precision:digits(),
                                       minMove:Math.pow(10,-digits()) } });
   bars = saringDatar(await loadCache());
+  if (bars.length > TARGET[timeframe])
+    bars = bars.slice(-TARGET[timeframe]);
   if (giliran !== muatKe) return;
   if (bars.length){
     series.setData(bars);
@@ -967,7 +982,8 @@ function detectStructure(){
   if (bars.length < 30) return;
   const A = atr();
   const swings = [];
-  for (let i = 5; i < bars.length - 5; i++){
+  const mulai = Math.max(5, bars.length - 5000);
+  for (let i = mulai; i < bars.length - 5; i++){
     const b = bars[i];
     let tertinggi = true, terendah = true;
     for (let j = i-5; j <= i+5; j++){
@@ -983,7 +999,7 @@ function detectStructure(){
   let swingHigh = null, swingLow = null;
   const highs = [], lows = [];
   let s = 0;
-  for (let i = 0; i < bars.length; i++){
+  for (let i = mulai; i < bars.length; i++){
     while (s < swings.length && swings[s].konfirmasi <= i){
       const sw = swings[s++];
       if (sw.jenis === "H"){ swingHigh = sw; highs.push(sw); }
@@ -1027,6 +1043,18 @@ function detectEMA(){
   for (let i = 24; i < bars.length; i++){
     ema = bars[i].close * k + ema * (1 - k);
     emaData[i] = ema;
+  }
+}
+/* MA24 dari candle yang sedang tampil */
+function detectMA(){
+  maData = [];
+  if (bars.length < 24) return;
+  let jumlah = 0;
+  for (let i = 0; i < bars.length; i++){
+    jumlah += bars[i].close;
+    if (i >= 24) jumlah -= bars[i-24].close;
+    if (i >= 23)
+      maData.push({ time:bars[i].time, value:jumlah/24, close:bars[i].close });
   }
 }
 
@@ -1275,7 +1303,7 @@ function renderZones(){
 function runAnalysis(){
   if (bars.length < 20) return;
   const last = bars[bars.length-1];
-  detectStructure(); detectEMA(); detectFibo(); detectZones();
+  detectStructure(); detectEMA(); detectMA(); detectFibo(); detectZones();
   detectFVG(); detectSR(); detectEngulfing();
   renderZones(); mintaGambar();
 
