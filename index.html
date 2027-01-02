@@ -226,7 +226,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 4.8.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 4.9.0</div>
   </div>
 </section>
 
@@ -718,7 +718,15 @@ async function saveCache(){
 function mergeBars(incoming){
   const map = new Map(bars.map(b => [b.time, b]));
   incoming.forEach(b => map.set(b.time, b));
-  bars = [...map.values()].sort((a,b) => a.time - b.time);
+  bars = [...map.values()].sort((a,b) => a.time - b.time)
+    .filter((b, i, arr) => {
+      /* buang candle datar libur: harga sama persis semua,
+         dan sama dengan candle sebelumnya */
+      const datar = b.open === b.high && b.high === b.low && b.low === b.close;
+      if (!datar) return true;
+      const sebelum = arr[i-1];
+      return !sebelum || sebelum.close !== b.close;
+    });
 }
 
 /* ================= DATA ================= */
@@ -855,6 +863,10 @@ function onTick(bid){
     return;
   }
   let last = bars[bars.length-1];
+  if (t > last.time && bid === last.close &&
+      last.open === last.high && last.high === last.low){
+    return; /* pasar libur, jangan buat candle datar baru */
+  }
   if (t > last.time){
     last = { time:t, open:last.close, high:Math.max(last.close,bid),
              low:Math.min(last.close,bid), close:bid };
