@@ -67,38 +67,26 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="subtitle">Live Market Analysis · Forex</div>
   <div class="creator-watermark">CREATED BY <strong>FERIZAL NURDIANSYAH</strong></div>
 </header>
-
 <div class="container">
-
 <section id="pageChart" class="page active">
   <div class="panel">
     <div class="row">
       <div class="section-title">CHART · <span id="symbolTitle">XAUUSD</span></div>
-      <select id="symbol">
-        <option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option>
-        <option>USDJPY</option><option>BTCUSD</option>
-      </select>
-      <select id="timeframe">
-        <option>M1</option><option>M5</option><option>M15</option>
-        <option>M30</option><option>H1</option><option>H4</option><option>D1</option>
-      </select>
+      <select id="symbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option></select>
+      <select id="timeframe"><option>M1</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select>
     </div>
     <div class="price" id="price">-</div>
     <div class="change" id="change"></div>
     <div class="status" id="marketStatus">Menghubungkan...</div>
     <div class="status" id="lastUpdate"></div>
   </div>
-
   <div class="panel">
     <div class="section-title">LIVE PRICE CHART</div>
     <div class="chart-wrap">
       <div id="chart"></div>
       <canvas id="overlay"></canvas>
       <button id="liveBtn">● LIVE</button>
-      <div id="zoomHarga">
-        <button id="zoomIn">+</button>
-        <button id="zoomOut">−</button>
-      </div>
+      <div id="zoomHarga"><button id="zoomIn">+</button><button id="zoomOut">−</button></div>
     </div>
     <div class="legenda">
       <span><i class="kotak-legenda"></i>Zona</span>
@@ -109,24 +97,15 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
     </div>
     <div class="muted" id="chartInfo"></div>
   </div>
-
   <div class="panel">
     <div class="section-title">INDIKATOR</div>
     <div class="indikator" id="indikator"></div>
   </div>
 </section>
-
 <section id="pageAnalysis" class="page">
   <div class="panel">
-    <div class="row">
-      <div class="section-title">TECHNICAL ANALYSIS</div>
-      <span class="tag tag-blue">MULTI-TIMEFRAME</span>
-    </div>
-    <div class="signal signal-wait">
-      <div class="signal-title">MARKET DIRECTION</div>
-      <div id="marketDirection">-</div>
-      <div class="muted" id="trendReason"></div>
-    </div>
+    <div class="row"><div class="section-title">TECHNICAL ANALYSIS</div><span class="tag tag-blue">MULTI-TIMEFRAME</span></div>
+    <div class="signal signal-wait"><div class="signal-title">MARKET DIRECTION</div><div id="marketDirection">-</div><div class="muted" id="trendReason"></div></div>
   </div>
   <div class="panel">
     <div class="section-title">ANALISIS MULTI-TIMEFRAME</div>
@@ -138,64 +117,25 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
       <div class="row"><span>D1</span><span class="tag tag-yellow">-</span></div>
     </div>
   </div>
-  <div class="panel">
-    <div class="section-title">SUPPLY &amp; DEMAND</div>
-    <div id="supplyZones"></div>
-    <div id="demandZones"></div>
-  </div>
-  <div class="panel">
-    <div class="section-title">MARKET STRUCTURE</div>
-    <div class="muted" id="marketStructure">
-      HH · HL · LH · LL<br>Break<br>RBR · DBD · SNR<br>
-      Order Block · Fair Value Gap<br>Fibonacci · Engulfing · MA24
-    </div>
-  </div>
+  <div class="panel"><div class="section-title">SUPPLY &amp; DEMAND</div><div id="supplyZones"></div><div id="demandZones"></div></div>
+  <div class="panel"><div class="section-title">MARKET STRUCTURE</div><div class="muted" id="marketStructure">HH · HL · LH · LL<br>Break<br>RBR · DBD · SNR<br>Order Block · Fair Value Gap<br>Fibonacci · Engulfing · MA24</div></div>
   <div class="panel">
     <div class="section-title">REKOMENDASI POSISI</div>
-    <div id="tradeSignal" class="signal signal-wait">
-      <div class="signal-title">WAIT / MENUNGGU</div>
-      <div class="muted"></div>
-    </div>
+    <div id="tradeSignal" class="signal signal-wait"><div class="signal-title">WAIT / MENUNGGU</div><div class="muted"></div></div>
     <div class="divider"></div>
-    <div class="muted" id="tradeLevels">
-      Entry: --<br>Stop Loss: --<br>Take Profit: --<br>
-      Risk/Reward: --<br>Probabilitas: --
-    </div>
+    <div class="muted" id="tradeLevels">Entry: --<br>Stop Loss: --<br>Take Profit: --<br>Risk/Reward: --<br>Probabilitas: --</div>
   </div>
 </section>
-
 <section id="pageNews" class="page">
-  <div class="panel">
-    <div class="row">
-      <div class="section-title">ECONOMIC NEWS</div>
-      <span class="tag tag-blue">NEWS CENTER</span>
-    </div>
-  </div>
-  <div class="panel">
-    <div class="section-title">SIGNAL PROTECTION</div>
-    <div class="signal signal-wait">
-      <div class="signal-title">STATUS BERITA</div>
-      <div class="muted" id="newsProtection">-</div>
-    </div>
-  </div>
-  <div class="panel">
-    <div class="section-title">UPCOMING ECONOMIC NEWS</div>
-    <div id="newsCalendar" class="muted">-</div>
-  </div>
-  <div class="panel">
-    <div class="section-title">POST NEWS ANALYSIS</div>
-    <div class="muted" id="postNewsAnalysis">-</div>
-  </div>
+  <div class="panel"><div class="row"><div class="section-title">ECONOMIC NEWS</div><span class="tag tag-blue">NEWS CENTER</span></div></div>
+  <div class="panel"><div class="section-title">SIGNAL PROTECTION</div><div class="signal signal-wait"><div class="signal-title">STATUS BERITA</div><div class="muted" id="newsProtection">-</div></div></div>
+  <div class="panel"><div class="section-title">UPCOMING ECONOMIC NEWS</div><div id="newsCalendar" class="muted">-</div></div>
+  <div class="panel"><div class="section-title">POST NEWS ANALYSIS</div><div class="muted" id="postNewsAnalysis">-</div></div>
 </section>
-
 <section id="pageJournal" class="page">
   <div class="panel"><div class="section-title">TRADING JOURNAL</div></div>
-  <div class="panel">
-    <div class="section-title">RIWAYAT SINYAL</div>
-    <div id="journalHistory" class="muted">-</div>
-  </div>
+  <div class="panel"><div class="section-title">RIWAYAT SINYAL</div><div id="journalHistory" class="muted">-</div></div>
 </section>
-
 <section id="pageSettings" class="page">
   <div class="panel">
     <div class="section-title">API KEY TWELVE DATA</div>
@@ -207,31 +147,14 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   </div>
   <div class="panel">
     <div class="section-title">PENGATURAN APLIKASI</div>
-    <div class="row"><span>Instrumen utama</span>
-      <select id="settingSymbol">
-        <option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option>
-        <option>USDJPY</option><option>BTCUSD</option>
-      </select></div>
+    <div class="row"><span>Instrumen utama</span><select id="settingSymbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option></select></div>
     <div class="divider"></div>
-    <div class="row"><span>Timeframe utama</span>
-      <select id="settingTimeframe">
-        <option>M1</option><option>M5</option><option>M15</option>
-        <option>M30</option><option>H1</option><option>H4</option><option>D1</option>
-      </select></div>
+    <div class="row"><span>Timeframe utama</span><select id="settingTimeframe"><option>M1</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></div>
   </div>
-  <div class="panel">
-    <div class="section-title">STATUS KONEKSI</div>
-    <div class="muted" id="connectionStatus">-</div>
-  </div>
-  <div class="panel">
-    <div class="section-title">APPLICATION INFORMATION</div>
-    <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 5.6.0</div>
-  </div>
+  <div class="panel"><div class="section-title">STATUS KONEKSI</div><div class="muted" id="connectionStatus">-</div></div>
+  <div class="panel"><div class="section-title">APPLICATION INFORMATION</div><div class="muted">Trading Analyzer<br>Created by: Ferizal Nurdiansyah<br>Version: 5.7.0</div></div>
 </section>
-
 </div>
-
 <footer>
   <button class="active" data-page="pageChart"><span class="nav-icon">▦</span>Chart</button>
   <button data-page="pageAnalysis"><span class="nav-icon">⌁</span>Analisis</button>
@@ -239,23 +162,15 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <button data-page="pageJournal"><span class="nav-icon">▤</span>Jurnal</button>
   <button data-page="pageSettings"><span class="nav-icon">⚙</span>Setting</button>
 </footer>
-
 <script>
 const API = "https://biquote.io";
 const TWELVE = "https://api.twelvedata.com";
-const TF = { M1:["1m",60], M5:["5m",300], M15:["15m",900],
-             M30:["30m",1800], H1:["1h",3600], H4:["4h",14400],
-             D1:["1d",86400] };
-const TF_TWELVE = { M1:"1min", M5:"5min", M15:"15min", M30:"30min",
-                    H1:"1h", H4:"4h", D1:"1day" };
-const SIMBOL_TWELVE = { XAUUSD:"XAU/USD", EURUSD:"EUR/USD",
-                        GBPUSD:"GBP/USD", USDJPY:"USD/JPY",
-                        BTCUSD:"BTC/USD" };
-const TARGET = { M1:5000, M5:75000, M15:25000, M30:12500,
-                 H1:6500, H4:1600, D1:300 };
+const TF = { M1:["1m",60], M5:["5m",300], M15:["15m",900], M30:["30m",1800], H1:["1h",3600], H4:["4h",14400], D1:["1d",86400] };
+const TF_TWELVE = { M1:"1min", M5:"5min", M15:"15min", M30:"30min", H1:"1h", H4:"4h", D1:"1day" };
+const SIMBOL_TWELVE = { XAUUSD:"XAU/USD", EURUSD:"EUR/USD", GBPUSD:"GBP/USD", USDJPY:"USD/JPY", BTCUSD:"BTC/USD" };
+const TARGET = { M1:5000, M5:75000, M15:25000, M30:12500, H1:6500, H4:1600, D1:300 };
 const $ = id => document.getElementById(id);
 const ambilKey = () => (localStorage.getItem("twelve_key") || "").trim();
-
 const INDIKATOR = [
   ["smc","Zona SMC",true], ["lawan","Lawan tren",true],
   ["tembus","Sudah tembus",true], ["ma24","MA24",true],
@@ -276,7 +191,6 @@ function buatIndikator(){
   document.querySelectorAll("#indikator input").forEach(el =>
     el.addEventListener("change", mintaGambar));
 }
-
 let symbol = "XAUUSD", timeframe = "M15";
 let chart, series, connection = null;
 let bars = [], zones = [], fvgs = [], srLevels = [], engulfings = [];
@@ -285,7 +199,6 @@ let maData = [], emaData = [], fibo = null, pivotPP = null;
 let loading = false, muatKe = 0;
 let priceSpan = 20, rangeMin = null, rangeMax = null;
 let lastStatus = "", modeLive = true, gambarUlang = false;
-
 const digits = () => symbol === "USDJPY" ? 3 :
                      (symbol === "XAUUSD" || symbol === "BTCUSD") ? 2 : 5;
 const fmt = p => p.toFixed(digits());
@@ -294,7 +207,6 @@ const zonaHidup = () => zones.filter(z => !z.tembus);
 const batasDatar = () =>
   (symbol === "XAUUSD" || symbol === "BTCUSD") ? 0.05 :
   symbol === "USDJPY" ? 0.005 : 0.00005;
-
 function setStatus(s){
   if (s === lastStatus) return;
   lastStatus = s;
@@ -350,7 +262,6 @@ function infoCandle(){
   $("chartInfo").textContent = symbol + " · " + timeframe +
     " · " + bars.length + " candle · dari " + dari;
 }
-
 function initChart(){
   chart = LightweightCharts.createChart($("chart"), {
     width: $("chart").clientWidth, height: 380,
@@ -371,7 +282,6 @@ function initChart(){
     wickUpColor:"#39c99a", wickDownColor:"#e45c68",
     priceFormat:{ type:"price", precision:2, minMove:0.01 }
   });
-
   const el = $("chart");
   el.addEventListener("wheel", e => {
     e.preventDefault();
@@ -379,7 +289,6 @@ function initChart(){
   }, { passive:false });
   $("zoomIn").addEventListener("click", () => zoomHarga(0.8));
   $("zoomOut").addEventListener("click", () => zoomHarga(1.25));
-
   let cubitY = null, spanAwal = null;
   el.addEventListener("touchstart", e => {
     if (e.touches.length === 2){
@@ -398,7 +307,6 @@ function initChart(){
     }
   }, { passive:true });
   el.addEventListener("touchend", () => { cubitY = null; });
-
   const jari = new Map();
   let geser = null;
   el.addEventListener("pointerdown", e => {
@@ -435,13 +343,11 @@ function initChart(){
   const lepas = e => { jari.delete(e.pointerId); if (!jari.size) geser = null; };
   el.addEventListener("pointerup", lepas);
   el.addEventListener("pointercancel", lepas);
-
   chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
     mintaGambar();
     if (!r) return;
     if (r.to < bars.length - 2) setLive(false);
   });
-
   $("liveBtn").addEventListener("click", () => {
     setLive(true);
     series.setMarkers([]);
@@ -453,14 +359,11 @@ function initChart(){
     infoCandle();
     mintaGambar();
   });
-
   window.addEventListener("resize", () => {
     chart.applyOptions({ width:$("chart").clientWidth });
     mintaGambar();
   });
 }
-
-/* ================= GAMBAR ================= */
 function drawOverlay(){
   const cv = $("overlay"), box = $("chart");
   if (!chart || !bars.length) return;
@@ -473,13 +376,11 @@ function drawOverlay(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,W,H);
   ctx.font = "bold 10px Arial";
-
   const kanan = W - (chart.priceScale("right").width() || 60);
   const Y = p => series.priceToCoordinate(p);
   const X = t => chart.timeScale().timeToCoordinate(t);
   const labelTerpakai = [];
   const antrianLabel = [];
-
   function kotak(tMulai, atas, bawah, isi, garis, putus, tebal, tAkhir){
     const y1 = Y(atas), y2 = Y(bawah);
     if (y1 === null || y2 === null) return null;
@@ -537,7 +438,6 @@ function drawOverlay(){
     ctx.fillStyle = "#fff";
     ctx.fillText(teks, kanan+4, y+3);
   }
-
   if (fibo){
     if (inst("emas"))
       kotak(fibo.tMulai, fibo.emasAtas, fibo.emasBawah,
@@ -552,7 +452,6 @@ function drawOverlay(){
         ctx.fillText(l.nama + " " + fmt(l.harga), 6, y-3);
       });
   }
-
   if (inst("smc"))
     zones.forEach(z => {
       if (z.tembus && !inst("tembus")){ z._kotak = null; return; }
@@ -572,7 +471,6 @@ function drawOverlay(){
       z._kotak = kotak(bars[z.idxAsal].time, z.atas, z.bawah, isi, garis,
                        putus, 1.2, z.tembus ? bars[z.idxTembus].time : null);
     });
-
   if (inst("fvgseparuh") || inst("fvgtanpa"))
     fvgs.forEach(f => {
       const merah = f.jenis === "SUPPLY";
@@ -590,7 +488,6 @@ function drawOverlay(){
       }
       label(r.x1 + 4, r.y1 + 2, "FVG", merah ? "#c93a47" : "#1e8067");
     });
-
   if (inst("smc") && inst("bodyob"))
     zonaHidup().forEach(z => {
       const merah = z.jenis === "SUPPLY";
@@ -601,7 +498,6 @@ function drawOverlay(){
             merah ? "#e45c68" : "#39c99a", false, 1);
       if (ro) label(ro.x1 + 4, ro.y1 - 19, "OB", merah ? "#c93a47" : "#1e8067");
     });
-
   if (inst("smc"))
     zones.forEach(z => {
       if (!z._kotak) return;
@@ -612,7 +508,6 @@ function drawOverlay(){
                 (z._lawan ? "lawan tren" : "searah tren"),
             z.tembus ? "#40536a" : merah ? "#c93a47" : "#1e8067");
     });
-
   if (inst("bingkai") && zonaHidup().length){
     const z = zonaHidup().slice().sort((a,b) => b.skor - a.skor)[0];
     let atas = z.atas, bawah = z.bawah;
@@ -625,7 +520,6 @@ function drawOverlay(){
     kotak(bars[z.idxAsal].time, atas, bawah,
           null, "rgba(229,184,92,0.9)", false, 2);
   }
-
   if (inst("ma24") && maData.length > 1){
     ctx.lineWidth = 2;
     const titik = maData.slice(-3000);
@@ -638,7 +532,6 @@ function drawOverlay(){
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     }
   }
-
   struktur.slice(-2).forEach(c => {
     const y = Y(c.harga);
     let x2 = X(c.time);
@@ -653,7 +546,6 @@ function drawOverlay(){
     ctx.setLineDash([]);
     label(x2 - 44, c.naik ? y + 3 : y - 20, "Break", "#40536a");
   });
-
   if (inst("engulfing"))
     engulfings.forEach(e => {
       const x = X(e.time);
@@ -668,21 +560,16 @@ function drawOverlay(){
       ctx.fillStyle = "#fff";
       ctx.fillText("E", x - 3, cy + 3);
     });
-
   srLevels.forEach(s => {
     if (s.jenis === "S" && !inst("support")) return;
     if (s.jenis === "R" && !inst("resistance")) return;
     labelSumbu(s.harga, s.jenis === "S" ? "#1e8067" : "#c93a47",
                s.jenis + " " + fmt(s.harga));
   });
-
   if (inst("pivot") && pivotPP)
     labelSumbu(pivotPP, "#b96f1e", "PP " + fmt(pivotPP));
-
   gambarSemuaLabel();
 }
-
-/* ================= SIMPANAN BESAR (IndexedDB) ================= */
 let dbJanji = null;
 function bukaDB(){
   if (!dbJanji) dbJanji = new Promise((selesai, gagal) => {
@@ -712,7 +599,6 @@ async function saveCache(){
       .put(simpan, cacheKey());
   } catch(e){}
 }
-/* Buang candle libur per rangkaian. BTC bebas saringan. */
 function saringDatar(daftar){
   if (symbol === "BTCUSD") return daftar;
   let hasil = daftar.filter(b => {
@@ -751,8 +637,6 @@ function mergeBars(incoming){
   if (bars.length > TARGET[timeframe])
     bars = bars.slice(-TARGET[timeframe]);
 }
-
-/* ================= DATA ================= */
 async function ambilBarsBiQuote(sym, interval){
   const res = await fetch(`${API}/api/${sym}/ohlc?interval=${interval}&limit=500`);
   if (!res.ok) throw new Error("HTTP " + res.status);
@@ -762,7 +646,6 @@ async function ambilBarsBiQuote(sym, interval){
     open:+b.open, high:+b.high, low:+b.low, close:+b.close
   })).filter(b => isFinite(b.close));
 }
-
 async function ambilPotongTwelve(sym, tf, sebelum){
   const key = ambilKey();
   if (!key) throw new Error("Key belum diisi");
@@ -791,7 +674,6 @@ async function ambilPotongTwelve(sym, tf, sebelum){
     };
   }).filter(b => isFinite(b.close) && isFinite(b.time)).reverse();
 }
-
 async function loadHistory(giliran){
   loading = true;
   const sym = symbol, tf = timeframe;
@@ -850,7 +732,6 @@ async function loadHistory(giliran){
     if (sym === symbol) setStatus("Gagal muat candle: " + e.message);
   } finally { loading = false; }
 }
-
 async function loadAux(sym){
   try {
     const d1 = await ambilBarsBiQuote(sym, "1d");
@@ -860,7 +741,6 @@ async function loadAux(sym){
     mintaGambar();
   } catch(e){}
 }
-
 function onTick(bid){
   if (!isFinite(bid) || bid <= 0) return;
   if (bars.length){
@@ -900,7 +780,6 @@ function onTick(bid){
     setPriceRange(bid);
   else mintaGambar();
 }
-
 async function connect(){
   connection = new signalR.HubConnectionBuilder()
     .withUrl(API + "/hubs/tick", {
@@ -926,7 +805,6 @@ async function connect(){
   await connection.invoke("Subscribe", [symbol]);
   if (!ambilKey()) setStatus("Terhubung · menunggu tick");
 }
-
 async function reload(simbolLama){
   const giliran = ++muatKe;
   bars = [];
@@ -967,8 +845,6 @@ async function reload(simbolLama){
     await connection.invoke("Subscribe", [symbol]);
   }
 }
-
-/* ================= STRUKTUR MAYOR ================= */
 function atr(){
   const r = bars.slice(-14);
   if (!r.length) return 0;
@@ -1003,14 +879,6 @@ function detectStructure(){
       const sw = swings[s++];
       if (sw.jenis === "H"){ swingHigh = sw; highs.push(sw); }
       else { swingLow = sw; lows.push(sw); }
-      if (highs.length >= 2 && lows.length >= 2){
-        const hh = highs[highs.length-1].harga > highs[highs.length-2].harga;
-        const hl = lows[lows.length-1].harga > lows[lows.length-2].harga;
-        const lh = highs[highs.length-1].harga < highs[highs.length-2].harga;
-        const ll = lows[lows.length-1].harga < lows[lows.length-2].harga;
-        if (hh && hl) tren = 1;
-        else if (lh && ll) tren = -1;
-      }
     }
     const b = bars[i];
     if (Math.abs(b.close - b.open) <= A * 0.4) continue;
@@ -1019,20 +887,30 @@ function detectStructure(){
                       harga:swingHigh.harga, naik:true,
                       label: tren === -1 ? "CHoCH" : "BOS" });
       swingHigh.tembus = true;
-      tren = 1;
     }
     if (swingLow && !swingLow.tembus && b.close < swingLow.harga - A * 0.1){
       struktur.push({ idx:i, time:b.time, swingTime:swingLow.time,
                       harga:swingLow.harga, naik:false,
                       label: tren === 1 ? "CHoCH" : "BOS" });
       swingLow.tembus = true;
-      tren = -1;
     }
+  }
+  /* Tren dari urutan swing terakhir, bukan Break terakhir.
+     HH + HL = naik, LH + LL = turun. Satu Break kecil lawan
+     arah tidak langsung membalik tren. */
+  if (highs.length >= 2 && lows.length >= 2){
+    const hh = highs[highs.length-1].harga > highs[highs.length-2].harga;
+    const hl = lows[lows.length-1].harga > lows[lows.length-2].harga;
+    const lh = highs[highs.length-1].harga < highs[highs.length-2].harga;
+    const ll = lows[lows.length-1].harga < lows[lows.length-2].harga;
+    if (hh && hl) tren = 1;
+    else if (lh && ll) tren = -1;
+    else if (hh || hl) tren = 1;
+    else if (lh || ll) tren = -1;
   }
   trenStruktur = tren;
   struktur = struktur.slice(-6);
 }
-
 function detectEMA(){
   emaData = bars.map(() => null);
   if (bars.length < 24) return;
@@ -1055,7 +933,6 @@ function detectMA(){
       maData.push({ time:bars[i].time, value:jumlah/24, close:bars[i].close });
   }
 }
-
 function detectFibo(){
   fibo = null;
   if (bars.length < 40) return;
@@ -1081,7 +958,6 @@ function detectFibo(){
     }))
   };
 }
-
 function detectFVG(){
   fvgs = [];
   const semua = [];
@@ -1115,11 +991,6 @@ function detectFVG(){
                           .sort((a,b) => b.skor - a.skor)[0];
   fvgs = [atasHarga, bawahHarga].filter(Boolean);
 }
-
-/* Zona: syarat diperberat supaya tidak sensitif pas sideways.
-   Pergi minimal 3,5x body rata-rata, candle perginya wajib
-   body besar, zona tengah range pas sideways dibuang, dan
-   yang disimpan cuma 2 terkuat per sisi. */
 function detectZones(){
   zones = [];
   if (bars.length < 30 || !swingsMayor.length) return;
@@ -1134,7 +1005,6 @@ function detectZones(){
   const rangeBawah = Math.min(...potong200.map(b => b.low));
   const rangeLebar = rangeAtas - rangeBawah;
   const sideways = trenStruktur === 0;
-
   swingsMayor.forEach(sw => {
     if (Math.abs(sw.harga - harga) > rentang) return;
     const supply = sw.jenis === "H";
@@ -1159,9 +1029,11 @@ function detectZones(){
     if (kekuatan <= 3.5) return;
     const bodyPergi = Math.max(...sesudah.slice(0, 5).map(body));
     if (bodyPergi < rata * 1.8) return;
-
     const atas = asal.high, bawah = asal.low;
-    if (sideways && rangeLebar > 0){
+    /* Rem sideways cuma buat zona muda yang lahir di tengah
+       range. Zona lama seperti DBD tidak ikut dibuang. */
+    const umur = bars.length - 1 - sw.idx;
+    if (sideways && rangeLebar > 0 && umur < 200){
       const tengah = (atas + bawah) / 2;
       const posisi = (tengah - rangeBawah) / rangeLebar;
       if (posisi > 0.25 && posisi < 0.75) return;
@@ -1175,7 +1047,6 @@ function detectZones(){
                       : bars[j].high < bars[j+2].low;
       });
     if (!peristiwa && !adaFvg) return;
-
     let sentuh = 0, idxTembus = -1, diDalam = false;
     for (let j = sw.idx + 6; j < bars.length; j++){
       const masuk = bars[j].high >= bawah && bars[j].low <= atas;
@@ -1215,8 +1086,13 @@ function detectZones(){
       tembus, idxTembus
     });
   });
-
-  kandidat.sort((a,b) => b.skor - a.skor);
+  /* Seleksi: skor dikurangi jarak ke harga, yang dekat
+     diprioritaskan, bukan yang skornya besar di luar layar */
+  kandidat.forEach(z => {
+    const jarak = Math.abs((z.atas + z.bawah) / 2 - harga);
+    z.skorTampil = z.skor - jarak / (priceSpan || 1);
+  });
+  kandidat.sort((a,b) => b.skorTampil - a.skorTampil);
   const terpilih = [];
   const hitung = { SUPPLY:0, DEMAND:0, TEMBUS:0 };
   kandidat.forEach(z => {
@@ -1233,7 +1109,6 @@ function detectZones(){
   });
   zones = terpilih.sort((a,b) => a.idxAsal - b.idxAsal);
 }
-
 function detectSR(){
   srLevels = [];
   const harga = bars[bars.length-1].close;
@@ -1262,7 +1137,6 @@ function detectSR(){
                  .sort((a,b) => b.skor - a.skor).slice(0, 1);
   srLevels = [...r, ...s];
 }
-
 function detectEngulfing(){
   engulfings = [];
   if (bars.length < 30) return;
@@ -1280,7 +1154,6 @@ function detectEngulfing(){
   }
   engulfings = engulfings.slice(-3);
 }
-
 function fokusZona(z){
   document.querySelector('[data-page="pageChart"]').click();
   setLive(false);
@@ -1305,7 +1178,6 @@ function fokusZona(z){
     " · skor " + z.skor.toFixed(1) + "</b><br>" + z.alasan.join("<br>");
   mintaGambar();
 }
-
 function renderZones(){
   const hidup = zonaHidup();
   const buat = z =>
@@ -1320,14 +1192,12 @@ function renderZones(){
   document.querySelectorAll("[data-zona]").forEach(el =>
     el.addEventListener("click", () => fokusZona(zones[+el.dataset.zona])));
 }
-
 function runAnalysis(){
   if (bars.length < 20) return;
   const last = bars[bars.length-1];
   detectStructure(); detectEMA(); detectMA(); detectFibo(); detectZones();
   detectFVG(); detectSR(); detectEngulfing();
   renderZones(); mintaGambar();
-
   const trend = trenStruktur > 0 ? "BULLISH"
               : trenStruktur < 0 ? "BEARISH" : "SIDEWAYS";
   const peristiwa = struktur[struktur.length-1];
@@ -1341,7 +1211,6 @@ function runAnalysis(){
     struktur.slice(-3).map(e =>
       "Break " + (e.naik ? "naik" : "turun") + " di " + fmt(e.harga)
     ).join("<br>");
-
   const hidup = zonaHidup();
   const supply = hidup.filter(z => z.jenis === "SUPPLY")
                       .sort((a,b) => a.bawah - b.bawah)[0];
@@ -1355,7 +1224,6 @@ function runAnalysis(){
     (demand ? '<br>Demand terdekat: ' + fmt(demand.bawah) + " - " + fmt(demand.atas) : "") +
     '</div>';
 }
-
 function navigate(pageId, btn){
   document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
   document.querySelectorAll("footer button").forEach(b => b.classList.remove("active"));
@@ -1368,7 +1236,6 @@ function navigate(pageId, btn){
 }
 document.querySelectorAll("footer button").forEach(b =>
   b.addEventListener("click", () => navigate(b.dataset.page, b)));
-
 function gantiSimbol(baru){
   const lama = symbol;
   symbol = baru;
@@ -1386,7 +1253,6 @@ $("symbol").addEventListener("change", e => gantiSimbol(e.target.value));
 $("settingSymbol").addEventListener("change", e => gantiSimbol(e.target.value));
 $("timeframe").addEventListener("change", e => gantiTimeframe(e.target.value));
 $("settingTimeframe").addEventListener("change", e => gantiTimeframe(e.target.value));
-
 function tampilKeyStatus(){
   $("keyStatus").textContent = ambilKey()
     ? "Key tersimpan di HP ini (" + ambilKey().length + " karakter)"
@@ -1400,7 +1266,6 @@ $("simpanKey").addEventListener("click", () => {
   tampilKeyStatus();
   reload();
 });
-
 $("timeframe").value = timeframe;
 $("settingTimeframe").value = timeframe;
 buatIndikator();
