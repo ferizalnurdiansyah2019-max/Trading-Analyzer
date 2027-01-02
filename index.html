@@ -226,7 +226,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 5.4.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 5.5.0</div>
   </div>
 </section>
 
@@ -693,7 +693,9 @@ function bukaDB(){
   });
   return dbJanji;
 }
-const cacheKey = () => "bars_" + symbol + "_" + timeframe;
+/* Nama kunci diganti supaya cache lama yang sudah bolong
+   karena saringan versi sebelumnya tidak dipakai lagi */
+const cacheKey = () => "bars2_" + symbol + "_" + timeframe;
 async function loadCache(){
   try {
     const db = await bukaDB();
@@ -713,16 +715,13 @@ async function saveCache(){
   } catch(e){}
 }
 /* Buang candle libur, disaring per RANGKAIAN.
-   1. Saringan waktu: forex/emas tutup akhir pekan.
-   2. Saringan proporsi diam: dalam jendela sekitar 2 jam, kalau
-      75% candle body-nya nyaris nol atau close-nya persis sama
-      dengan candle sebelumnya, seluruh jendela itu pasar tutup.
-      Pasar sideways beneran body-nya tetap gerak, yang diam
-      total cuma pasar tutup. Kriteria ini tidak ketipu harga
-      libur yang ngesot pelan-pelan. */
+   BTC bebas dari semua saringan: pasarnya jalan 24 jam,
+   dan data BTC dari Twelve update-nya jarang sehingga
+   kelihatan diam, padahal bukan libur. Menyaringnya
+   bikin chart bolong-bolong. */
 function saringDatar(daftar){
+  if (symbol === "BTCUSD") return daftar;
   let hasil = daftar.filter(b => {
-    if (symbol === "BTCUSD") return true;
     const d = new Date(b.time * 1000);
     const hari = d.getUTCDay();
     const jam = d.getUTCHours();
