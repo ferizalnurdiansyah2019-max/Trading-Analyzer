@@ -226,7 +226,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 4.7.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 4.8.0</div>
   </div>
 </section>
 
@@ -251,7 +251,9 @@ const TF_TWELVE = { M1:"1min", M5:"5min", M15:"15min", M30:"30min",
 const SIMBOL_TWELVE = { XAUUSD:"XAU/USD", EURUSD:"EUR/USD",
                         GBPUSD:"GBP/USD", USDJPY:"USD/JPY",
                         BTCUSD:"BTC/USD" };
-const TARGET_CANDLE = 2000;
+/* Target candle per timeframe, setahun buat semua kecuali M1 */
+const TARGET = { M1:5000, M5:75000, M15:25000, M30:12500,
+                 H1:6500, H4:1600, D1:300 };
 const $ = id => document.getElementById(id);
 const ambilKey = () => (localStorage.getItem("twelve_key") || "").trim();
 
@@ -333,8 +335,11 @@ function zoomHarga(faktor){
   if (rangeMin !== null) setPriceRange((rangeMin + rangeMax) / 2);
 }
 function infoCandle(){
+  if (!bars.length){ $("chartInfo").textContent = ""; return; }
+  const dari = new Date(bars[0].time*1000)
+    .toLocaleDateString("id-ID", { day:"numeric", month:"short", year:"numeric" });
   $("chartInfo").textContent = symbol + " · " + timeframe +
-    " · " + bars.length + " candle";
+    " · " + bars.length + " candle · dari " + dari;
 }
 
 function initChart(){
@@ -624,7 +629,8 @@ function drawOverlay(){
         (maData[i1].value - maData[i0].value) * (idx - i0);
     };
     ctx.lineWidth = 2;
-    for (let i = 1; i < bars.length; i++){
+    const mulai = Math.max(1, bars.length - 3000);
+    for (let i = mulai; i < bars.length; i++){
       const v1 = nilaiDi(i-1), v2 = nilaiDi(i);
       if (v1 === null || v2 === null) continue;
       const x1 = X(bars[i-1].time), y1 = Y(v1);
@@ -679,17 +685,43 @@ function drawOverlay(){
   gambarSemuaLabel();
 }
 
-/* ================= DATA ================= */
+/* ================= SIMPANAN BESAR (IndexedDB) ================= */
+let dbJanji = null;
+function bukaDB(){
+  if (!dbJanji) dbJanji = new Promise((selesai, gagal) => {
+    const req = indexedDB.open("trading-analyzer", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("candle");
+    req.onsuccess = () => selesai(req.result);
+    req.onerror = () => gagal(req.error);
+  });
+  return dbJanji;
+}
 const cacheKey = () => "bars_" + symbol + "_" + timeframe;
-const loadCache = () => { try { return JSON.parse(localStorage.getItem(cacheKey())) || []; } catch(e){ return []; } };
-const saveCache = () => { try { localStorage.setItem(cacheKey(), JSON.stringify(bars.slice(-8000))); } catch(e){} };
+async function loadCache(){
+  try {
+    const db = await bukaDB();
+    return await new Promise(selesai => {
+      const req = db.transaction("candle").objectStore("candle").get(cacheKey());
+      req.onsuccess = () => selesai(req.result || []);
+      req.onerror = () => selesai([]);
+    });
+  } catch(e){ return []; }
+}
+async function saveCache(){
+  try {
+    const db = await bukaDB();
+    const simpan = bars.slice(-TARGET[timeframe] - 5000);
+    db.transaction("candle", "readwrite").objectStore("candle")
+      .put(simpan, cacheKey());
+  } catch(e){}
+}
 function mergeBars(incoming){
   const map = new Map(bars.map(b => [b.time, b]));
   incoming.forEach(b => map.set(b.time, b));
   bars = [...map.values()].sort((a,b) => a.time - b.time);
 }
 
-/* Cadangan kalau key kosong / Twelve Data gagal */
+/* ================= DATA ================= */
 async function ambilBarsBiQuote(sym, interval){
   const res = await fetch(`${API}/api/${sym}/ohlc?interval=${interval}&limit=500`);
   if (!res.ok) throw new Error("HTTP " + res.status);
@@ -700,16 +732,21 @@ async function ambilBarsBiQuote(sym, interval){
   })).filter(b => isFinite(b.close));
 }
 
-/* History panjang dari Twelve Data */
-async function ambilBarsTwelve(sym, tf){
+/* Satu potong history dari Twelve Data, mundur pakai end_date */
+async function ambilPotongTwelve(sym, tf, sebelum){
   const key = ambilKey();
   if (!key) throw new Error("Key belum diisi");
-  const url = TWELVE + "/time_series" +
+  let url = TWELVE + "/time_series" +
     "?symbol=" + encodeURIComponent(SIMBOL_TWELVE[sym]) +
     "&interval=" + TF_TWELVE[tf] +
-    "&outputsize=" + TARGET_CANDLE +
+    "&outputsize=5000" +
     "&timezone=UTC" +
     "&apikey=" + encodeURIComponent(key);
+  if (sebelum){
+    const tgl = new Date(sebelum*1000).toISOString()
+      .slice(0,19).replace("T", " ");
+    url += "&end_date=" + encodeURIComponent(tgl);
+  }
   const res = await fetch(url);
   const data = await res.json();
   if (data.status === "error" || !data.values)
@@ -732,23 +769,38 @@ async function loadHistory(giliran){
     (giliran === undefined || giliran === muatKe) &&
     sym === symbol && tf === timeframe;
   try {
-    let got = null, sumber = "";
+    let sumber = "";
     if (ambilKey()){
       try {
-        setStatus("Mengambil history Twelve Data...");
-        got = await ambilBarsTwelve(sym, tf);
-        sumber = "History Twelve Data: " + got.length + " candle";
+        const target = TARGET[tf];
+        setStatus("Mengambil history... " + bars.length + " / " + target + " candle");
+        mergeBars(await ambilPotongTwelve(sym, tf));
+        if (!masihSama()) return;
+        series.setData(bars); tampilkanAwal(); infoCandle();
+        let percobaan = 0;
+        while (bars.length < target && percobaan < 20){
+          percobaan++;
+          const sebelum = bars[0].time - 1;
+          setStatus("Mengambil history... " + bars.length + " / " + target + " candle");
+          const potong = await ambilPotongTwelve(sym, tf, sebelum);
+          if (!masihSama()) return;
+          mergeBars(potong);
+          if (bars[0].time > sebelum) break;
+          series.setData(bars); tampilkanAwal(); infoCandle();
+          saveCache();
+          await new Promise(r => setTimeout(r, 300));
+        }
+        sumber = "History Twelve Data: " + bars.length + " candle";
       } catch(e){
         if (masihSama()) setStatus("Twelve Data gagal: " + e.message);
       }
     }
-    if (!got || !got.length){
-      got = await ambilBarsBiQuote(sym, TF[tf][0]);
+    if (!bars.length){
+      mergeBars(await ambilBarsBiQuote(sym, TF[tf][0]));
       sumber = ambilKey() ? "Pakai cadangan BiQuote"
                           : "Key belum diisi, pakai BiQuote";
     }
     if (!masihSama()) return;
-    mergeBars(got);
     series.setData(bars);
     saveCache();
     if (bars.length){
@@ -847,7 +899,7 @@ async function connect(){
 
 async function reload(simbolLama){
   const giliran = ++muatKe;
-  bars = loadCache();
+  bars = [];
   zones = []; fvgs = []; srLevels = []; engulfings = []; struktur = [];
   trenStruktur = 0; swingsMayor = []; maData = []; emaData = [];
   fibo = null; pivotPP = null;
@@ -863,11 +915,15 @@ async function reload(simbolLama){
   $("demandZones").innerHTML = "";
   series.applyOptions({ priceFormat:{ type:"price", precision:digits(),
                                       minMove:Math.pow(10,-digits()) } });
+  bars = await loadCache();
+  if (giliran !== muatKe) return;
   if (bars.length){
+    series.setData(bars);
     tampilkanAwal();
     priceSpan = defaultSpan();
     setPriceRange(bars[bars.length-1].close);
     $("price").textContent = fmt(bars[bars.length-1].close);
+    infoCandle();
   }
   loadAux(symbol);
   await loadHistory(giliran);
@@ -983,7 +1039,8 @@ function detectFibo(){
 function detectFVG(){
   fvgs = [];
   const semua = [];
-  for (let i = 2; i < bars.length; i++){
+  const mulai = Math.max(2, bars.length - 3000);
+  for (let i = mulai; i < bars.length; i++){
     const a = bars[i-2], c = bars[i];
     let f = null;
     if (c.low > a.high) f = { jenis:"DEMAND", atas:c.low, bawah:a.high, time:a.time };
@@ -991,8 +1048,8 @@ function detectFVG(){
     if (!f) continue;
     let tertutup = false;
     for (let j = i+1; j < bars.length; j++){
-      if (f.jenis === "DEMAND" && bars[j].low <= f.bawah) tertutup = true;
-      if (f.jenis === "SUPPLY" && bars[j].high >= f.atas) tertutup = true;
+      if (f.jenis === "DEMAND" && bars[j].low <= f.bawah){ tertutup = true; break; }
+      if (f.jenis === "SUPPLY" && bars[j].high >= f.atas){ tertutup = true; break; }
     }
     if (!tertutup) semua.push(f);
   }
@@ -1019,8 +1076,13 @@ function detectZones(){
   const harga = bars[bars.length-1].close;
   const body = b => Math.abs(b.close - b.open);
   const kandidat = [];
+  /* Zona yang jauh sekali dari harga tidak dihitung, biar ringan */
+  const dekat = bars.slice(-500);
+  const rentang = (Math.max(...dekat.map(b=>b.high)) -
+                   Math.min(...dekat.map(b=>b.low))) * 3 || priceSpan * 3;
 
   swingsMayor.forEach(sw => {
+    if (Math.abs(sw.harga - harga) > rentang) return;
     const supply = sw.jenis === "H";
     let idxAsal = -1;
     for (let i = sw.idx; i >= Math.max(0, sw.idx - 3); i--){
@@ -1119,8 +1181,9 @@ function detectSR(){
       titik.push({ harga:b.low, jenis:"S" });
   }
   const toleransi = priceSpan * 0.02;
+  const potong = bars.slice(-500);
   titik.forEach(t => {
-    t.skor = bars.filter(b =>
+    t.skor = potong.filter(b =>
       Math.abs(b.high - t.harga) < toleransi ||
       Math.abs(b.low - t.harga) < toleransi).length;
     t.skor -= Math.abs(t.harga - harga) / (priceSpan || 1) * 2;
