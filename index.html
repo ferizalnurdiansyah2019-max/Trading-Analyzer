@@ -20,17 +20,25 @@ header{background:#172231;padding:15px;border-bottom:1px solid #344459;position:
 select{background:#243448;color:#fff;border:1px solid #40536a;border-radius:6px;padding:9px}
 input[type=text]{width:100%;background:#243448;color:#fff;border:1px solid #40536a;border-radius:6px;padding:11px}
 button.aksi{background:#123b34;color:#39c99a;border:1px solid #1e8067;border-radius:6px;padding:11px 16px;font-size:13px;font-weight:bold;width:100%;margin-top:10px}
-.price{font-size:25px;font-weight:bold;margin-top:12px}.muted{color:#91a0b3;font-size:11px;line-height:1.7}
-.status{font-size:11px;color:#91a0b3;margin-top:7px}
+.price{font-size:25px;font-weight:bold;margin-top:12px}.change{color:#39c99a;font-size:13px;margin-top:4px}
+.muted{color:#91a0b3;font-size:11px;line-height:1.7}.status{font-size:11px;color:#91a0b3;margin-top:7px}
 .chart-wrap{position:relative}#chart{width:100%;height:380px;touch-action:none}
 #overlay{position:absolute;left:0;top:0;z-index:3;pointer-events:none}
 #liveBtn{position:absolute;right:52px;bottom:28px;z-index:5;display:none;background:#123b34;color:#39c99a;border:1px solid #1e8067;border-radius:6px;padding:7px 12px;font-size:11px;font-weight:bold}
+#tutupRR{position:absolute;right:8px;top:8px;z-index:6;display:block;opacity:.35;width:34px;height:34px;border-radius:50%;background:#4a1f24;color:#ff8f9a;border:1px solid #c93a47;font-size:17px;font-weight:bold;line-height:1}
 #zoomHarga{position:absolute;left:8px;bottom:28px;z-index:5;display:flex;gap:6px}
 #zoomHarga button{background:#243448;color:#e8eef7;border:1px solid #40536a;border-radius:6px;width:38px;height:38px;font-size:18px}
 .legenda{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:10px;color:#91a0b3}
+.legenda span{display:flex;align-items:center;gap:5px}
+.kotak-legenda{width:16px;height:10px;border:1px solid #39c99a;background:rgba(57,201,154,.18)}
+.kotak-smc{width:16px;height:10px;border:1px dashed #e45c68;background:rgba(228,92,104,.12)}
+.kotak-lawan{width:16px;height:10px;border:1px dashed #e5b85c;background:rgba(229,184,92,.10)}
+.kotak-tembus{width:16px;height:10px;border:1px dashed #71849b;background:rgba(113,132,155,.12)}
+.garis-ma{width:16px;height:0;border-top:2px solid #c9a227}
 .indikator{display:flex;flex-wrap:wrap;gap:8px}
 .indikator label{display:flex;align-items:center;gap:6px;background:#243448;border:1px solid #40536a;border-radius:20px;padding:7px 12px;font-size:11px}
 .indikator input{accent-color:#39c99a;width:16px;height:16px}
+.indikator label.terkunci{opacity:.55}
 .mode-inst{display:flex;gap:8px;margin-bottom:12px}
 .mode-inst button{flex:1;background:#243448;color:#91a0b3;border:1px solid #40536a;border-radius:8px;padding:10px;font-size:12px;font-weight:bold}
 .mode-inst button.aktif{background:#123b34;color:#39c99a;border-color:#1e8067}
@@ -93,13 +101,20 @@ footer button .nav-icon{font-size:19px}footer button.active{color:#39c99a;backgr
 <div class="row"><div class="section-title">CHART · <span id="symbolTitle">XAUUSD</span></div>
 <select id="symbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option></select>
 <select id="timeframe"><option>M1</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></div>
-<div class="price" id="price">-</div><div class="status" id="marketStatus">Menghubungkan...</div>
+<div class="price" id="price">-</div><div class="change" id="change"></div>
+<div class="status" id="marketStatus">Menghubungkan...</div>
 <div class="status" id="lastUpdate"></div></div>
 <div class="panel"><div class="section-title">LIVE PRICE CHART</div>
 <div class="chart-wrap"><div id="chart"></div><canvas id="overlay"></canvas>
+<button id="tutupRR" title="Tutup SL/TP">×</button>
 <button id="liveBtn">● LIVE</button>
 <div id="zoomHarga"><button id="zoomIn">+</button><button id="zoomOut">−</button></div></div>
-<div class="legenda"><span>Zona</span><span>Zona SMC</span><span>Lawan tren</span><span>Flip</span><span>MA24</span></div>
+<div class="legenda">
+<span><i class="kotak-legenda"></i>Zona</span>
+<span><i class="kotak-smc"></i>Zona SMC</span>
+<span><i class="kotak-lawan"></i>Lawan tren</span>
+<span><i class="kotak-tembus"></i>Flip</span>
+<span><i class="garis-ma"></i>MA24</span></div>
 <div class="muted" id="chartInfo"></div></div>
 <div class="panel"><div class="section-title">TECHNICAL ANALYSIS</div>
 <div id="bacaan"><div class="muted">Membaca struktur...</div></div></div>
@@ -114,8 +129,10 @@ footer button .nav-icon{font-size:19px}footer button.active{color:#39c99a;backgr
 <div id="rekomendasi"><div class="muted">Menghitung rekomendasi...</div></div></div>
 <div class="panel"><div class="section-title">ANALISIS MULTI-TIMEFRAME</div>
 <div id="multiTimeframe"><div class="muted">Membaca timeframe lain...</div></div></div>
-<div class="panel"><div class="section-title">MARKET DIRECTION</div>
-<div id="marketDirection">-</div><div class="muted" id="trendReason"></div></div>
+<div class="panel"><div class="row"><div class="section-title">TECHNICAL ANALYSIS</div>
+<span class="tag tag-blue">MULTI-TIMEFRAME</span></div>
+<div class="signal signal-wait"><div class="signal-title">MARKET DIRECTION</div>
+<div id="marketDirection">-</div><div class="muted" id="trendReason"></div></div></div>
 <div class="panel"><div class="section-title">SUPPLY &amp; DEMAND</div>
 <div id="supplyZones"></div><div id="demandZones"></div></div>
 <div class="panel"><div class="section-title">MARKET STRUCTURE</div>
@@ -135,34 +152,37 @@ footer button .nav-icon{font-size:19px}footer button.active{color:#39c99a;backgr
 <div class="countdown" id="newsCountdown"><span class="label">Rilis berikutnya</span>
 <div class="waktu">-</div><div class="muted">Memuat jadwal rilis...</div></div>
 <div class="panel"><div class="section-title" id="newsMingguJudul">Rilis minggu ini</div>
-<div class="muted">● Realtime · WIB</div>
+<div class="muted" id="newsUpdate">● Realtime · WIB</div>
 <div class="saran-box" id="newsDisorot">-</div>
 <div class="filter-row" id="newsFilterMataUang"></div>
 <div class="hari-row" id="newsFilterHari"></div>
 <div id="newsCalendar"><div class="muted">Memuat rilis...</div></div>
-<div class="muted" style="margin-top:10px">Angka aktual masuk otomatis beberapa detik setelah rilis.</div></div>
+<div class="muted" style="margin-top:10px">Kalender diperbarui otomatis tiap 60 detik, headline tiap 5 menit.</div></div>
 <div class="panel"><div style="font-size:12px;line-height:1.8">
 <b>Bukan saran finansial.</b> Rangkuman, arah dan saran dari Agen Berita adalah
 perkiraan dari sumber publik, bisa kurang tepat. Selalu cek ulang dengan chart sebelum entry.
 </div></div>
 </section>
 <section id="pageJournal" class="page">
-<div class="panel"><div class="section-title">TRADING JOURNAL</div>
+<div class="panel"><div class="section-title">TRADING JOURNAL</div></div>
+<div class="panel"><div class="section-title">RIWAYAT SINYAL</div>
 <div id="journalHistory" class="muted">Belum ada riwayat sinyal.</div></div>
 </section>
 <section id="pageSettings" class="page">
 <div class="panel"><div class="section-title">API KEY TWELVE DATA</div>
-<div class="muted">Key tersimpan di HP ini saja.</div><div class="divider"></div>
+<div class="muted">Buat narik history candle panjang. Key tersimpan di HP ini saja.</div>
+<div class="divider"></div>
 <input type="text" id="apiKey" placeholder="Tempel API key di sini" autocomplete="off">
 <button class="aksi" id="simpanKey">Simpan Key</button>
 <div class="status" id="keyStatus"></div></div>
-<div class="panel"><div class="section-title">PENGATURAN</div>
-<div class="row"><span>Instrumen</span><select id="settingSymbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option></select></div>
+<div class="panel"><div class="section-title">PENGATURAN APLIKASI</div>
+<div class="row"><span>Instrumen utama</span><select id="settingSymbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option></select></div>
 <div class="divider"></div>
-<div class="row"><span>Timeframe</span><select id="settingTimeframe"><option>M1</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></div></div>
+<div class="row"><span>Timeframe utama</span><select id="settingTimeframe"><option>M1</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></div></div>
 <div class="panel"><div class="section-title">STATUS KONEKSI</div>
 <div class="muted" id="connectionStatus">-</div></div>
-<div class="panel"><div class="muted">Trading Analyzer<br>Created by: Ferizal Nurdiansyah<br>Version: 6.6.0</div></div>
+<div class="panel"><div class="section-title">APPLICATION INFORMATION</div>
+<div class="muted">Trading Analyzer<br>Created by: Ferizal Nurdiansyah<br>Version: 6.8.0</div></div>
 </section>
 </div>
 <footer>
@@ -180,9 +200,10 @@ const SIMBOL_TWELVE={XAUUSD:"XAU/USD",EURUSD:"EUR/USD",GBPUSD:"GBP/USD",USDJPY:"
 const TARGET={M1:5000,M5:75000,M15:25000,M30:12500,H1:6500,H4:1600,D1:300};
 const RR_MIN=1.6,SENTUH_MAKS=3,$=id=>document.getElementById(id);
 const ambilKey=()=>(localStorage.getItem("twelve_key")||"").trim();
-const INDIKATOR=[["smc","Zona SMC",1],["ma24","MA24",1],["fvg","FVG",0],
-["emas","Zona emas",0],["engulfing","Engulfing",0],["sr","Support/Resistance",0],
-["pivot","Pivot PP",0],["fibo","Fibo",0]];
+const INDIKATOR=[["smc","Zona SMC",1],["ma24","MA24",1],["bingkai","Bingkai",0],
+["bodyob","Body OB",0],["fvgseparuh","FVG separuh",0],["fvgtanpa","FVG tanpa warna",0],
+["emas","Zona emas",0],["engulfing","Engulfing",0],["support","Support",0],
+["resistance","Resistance",0],["pivot","Pivot PP",0],["fibo","Fibo",0]];
 let modeInst=localStorage.getItem("mode_inst")||"otomatis";
 const inst=n=>{const e=document.querySelector('input[data-inst="'+n+'"]');return e&&e.checked};
 let symbol="XAUUSD",timeframe="M15",chart,series,connection=null;
@@ -199,9 +220,12 @@ const jenisEfektif=z=>z.tembus?(z.jenis==="SUPPLY"?"DEMAND":"SUPPLY"):z.jenis;
 const hargaKini=()=>bars.length?bars[bars.length-1].close:0;
 const diDalamZona=z=>hargaKini()>=z.bawah&&hargaKini()<=z.atas;
 function atr(){const r=bars.slice(-14);return r.length?r.reduce((s,b)=>s+b.high-b.low,0)/r.length:0}
-const jarakAktif=()=>Math.min(priceSpan*.75,atr()*6);
-const zonaTampil=()=>zones.filter(z=>diDalamZona(z)||
- Math.abs((z.atas+z.bawah)/2-hargaKini())<=jarakAktif());
+const zonaTampil=()=>{if(rangeMin===null)return zones;
+ const napas=(rangeMax-rangeMin)*.1;
+ return zones.filter(z=>z.atas>=rangeMin-napas&&z.bawah<=rangeMax+napas);};
+const zonaKartu=()=>zonaTampil().slice().sort((a,b)=>
+ Math.abs((a.atas+a.bawah)/2-hargaKini())-
+ Math.abs((b.atas+b.bawah)/2-hargaKini())).slice(0,6);
 function buatIndikator(){
  const m=JSON.parse(localStorage.getItem("inst_manual")||"{}");
  $("indikator").innerHTML=INDIKATOR.map(([id,label,nyala])=>
@@ -219,7 +243,8 @@ function terapkanMode(){
  $("modeManual").classList.toggle("aktif",!oto);
  $("modeInfo").textContent=oto?"Sistem memilih instrumen yang paling valid saat ini."
   :"Kamu bebas atur semaunya, pilihanmu tersimpan.";
- document.querySelectorAll("#indikator input").forEach(e=>e.disabled=oto);
+ document.querySelectorAll("#indikator input").forEach(e=>{
+  e.disabled=oto;e.closest("label").classList.toggle("terkunci",oto);});
  if(oto)pilihOtomatis();else{
   const m=JSON.parse(localStorage.getItem("inst_manual")||"{}");
   INDIKATOR.forEach(([id,,nyala])=>{const e=document.querySelector(
@@ -230,14 +255,18 @@ function pilihOtomatis(){
  const set=(id,on)=>{const e=document.querySelector(
   'input[data-inst="'+id+'"]');if(e)e.checked=!!on};
  set("smc",zonaTampil().length>0);set("ma24",maData.length>0);
- set("fvg",fvgs.length>0);
+ set("fvgseparuh",fvgs.length>0);set("fvgtanpa",false);
  set("emas",!!(fibo&&zonaTampil().some(z=>tumpang(z.atas,z.bawah,fibo.emasAtas,fibo.emasBawah))));
- set("engulfing",engulfings.length>0);set("sr",srLevels.length>0);
- set("pivot",false);set("fibo",false);}
+ set("engulfing",engulfings.length>0);
+ set("support",srLevels.some(s=>s.jenis==="S"));
+ set("resistance",srLevels.some(s=>s.jenis==="R"));
+ set("bingkai",false);set("bodyob",false);set("pivot",false);set("fibo",false);}
 function setStatus(s){if(s===lastStatus)return;lastStatus=s;
  $("marketStatus").textContent=s;
  $("connectionStatus").innerHTML="Chart: "+(chart?"Aktif":"-")+"<br>Harga live: "+s;}
 function setLive(on){modeLive=on;$("liveBtn").style.display=on?"none":"block"}
+function setRencanaRR(r){rencanaRR=r;
+ $("tutupRR").style.opacity=r?"1":".35";mintaGambar();}
 function mintaGambar(){if(gambarUlang)return;gambarUlang=true;
  requestAnimationFrame(()=>{gambarUlang=false;drawOverlay();});}
 function setPriceRange(c){rangeMin=c-priceSpan/2;rangeMax=c+priceSpan/2;
@@ -262,17 +291,32 @@ function initChart(){
  chart=LightweightCharts.createChart($("chart"),{width:$("chart").clientWidth,height:380,
   layout:{background:{color:"#172231"},textColor:"#aab7c8"},
   grid:{vertLines:{color:"#26364a"},horzLines:{color:"#26364a"}},
-  rightPriceScale:{borderColor:"#344459"},
-  timeScale:{borderColor:"#344459",timeVisible:true},
+  rightPriceScale:{borderColor:"#344459",autoScale:true,
+   scaleMargins:{top:.05,bottom:.05}},
+  timeScale:{borderColor:"#344459",timeVisible:true,secondsVisible:false},
   handleScroll:{mouseWheel:false,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},
-  handleScale:{mouseWheel:false,pinch:true,axisPressedMouseMove:{time:false,price:false}}});
+  handleScale:{mouseWheel:false,pinch:true,axisPressedMouseMove:{time:false,price:false}},
+  crosshair:{mode:0}});
  series=chart.addCandlestickSeries({upColor:"#39c99a",downColor:"#e45c68",
   borderUpColor:"#39c99a",borderDownColor:"#e45c68",
-  wickUpColor:"#39c99a",wickDownColor:"#e45c68"});
+  wickUpColor:"#39c99a",wickDownColor:"#e45c68",
+  priceFormat:{type:"price",precision:2,minMove:.01}});
  const el=$("chart");
  el.addEventListener("wheel",e=>{e.preventDefault();
   zoomHarga(e.deltaY>0?1.1:.9);},{passive:false});
  $("zoomIn").onclick=()=>zoomHarga(.8);$("zoomOut").onclick=()=>zoomHarga(1.25);
+ $("tutupRR").onclick=()=>{setRencanaRR(null);infoCandle();};
+ let cubitY=null,spanAwal=null;
+ el.addEventListener("touchstart",e=>{if(e.touches.length===2){
+  cubitY=Math.abs(e.touches[0].clientY-e.touches[1].clientY);
+  spanAwal=priceSpan;}},{passive:true});
+ el.addEventListener("touchmove",e=>{
+  if(e.touches.length===2&&cubitY){
+   const y=Math.abs(e.touches[0].clientY-e.touches[1].clientY);
+   const x=Math.abs(e.touches[0].clientX-e.touches[1].clientX);
+   if(y>x&&y>10){priceSpan=Math.min(Math.max(spanAwal*cubitY/y,.0001),100000);
+    if(rangeMin!==null)setPriceRange((rangeMin+rangeMax)/2);}}},{passive:true});
+ el.addEventListener("touchend",()=>cubitY=null);
  const jari=new Map();let geser=null;
  el.addEventListener("pointerdown",e=>{jari.set(e.pointerId,1);
   if(jari.size===1&&rangeMin!==null){const r=el.getBoundingClientRect();
@@ -289,7 +333,7 @@ function initChart(){
  el.addEventListener("pointerup",lepas);el.addEventListener("pointercancel",lepas);
  chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{
   mintaGambar();if(r&&r.to<bars.length-2)setLive(false);});
- $("liveBtn").onclick=()=>{setLive(true);rencanaRR=null;series.setMarkers([]);
+ $("liveBtn").onclick=()=>{setLive(true);setRencanaRR(null);series.setMarkers([]);
   tampilkanAwal();if(bars.length){priceSpan=defaultSpan();setPriceRange(hargaKini());}
   infoCandle();mintaGambar();};
  window.addEventListener("resize",()=>{
@@ -304,13 +348,13 @@ function drawOverlay(){
  const kanan=W-(chart.priceScale("right").width()||60);
  const Y=p=>series.priceToCoordinate(p),X=t=>chart.timeScale().timeToCoordinate(t);
  const tampil=zonaTampil(),antri=[];
- function kotak(t,atas,bawah,isi,garis,putus){
+ function kotak(t,atas,bawah,isi,garis,putus,tebal){
   const y1=Y(atas),y2=Y(bawah);
   if(y1===null||y2===null||y2<0||y1>H-25)return null;
   let x1=X(t);if(x1===null||x1<0)x1=0;x1=Math.min(x1,kanan);
   if(kanan<=x1)return null;
   if(isi){ctx.fillStyle=isi;ctx.fillRect(x1,y1,kanan-x1,Math.max(2,y2-y1));}
-  ctx.strokeStyle=garis;ctx.lineWidth=1.2;ctx.setLineDash(putus?[5,4]:[]);
+  ctx.strokeStyle=garis;ctx.lineWidth=tebal||1.2;ctx.setLineDash(putus?[5,4]:[]);
   ctx.strokeRect(x1,y1,kanan-x1,Math.max(2,y2-y1));ctx.setLineDash([]);
   return{x1,y1,y2};}
  function label(x,y,teks,warna){if(y>=-10&&y<=H-25)antri.push({x,y,teks,warna})}
@@ -322,8 +366,14 @@ function drawOverlay(){
    pakai.push({x,y,w});ctx.fillStyle=L.warna;ctx.beginPath();
    if(ctx.roundRect)ctx.roundRect(x,y,w,17,4);else ctx.rect(x,y,w,17);
    ctx.fill();ctx.fillStyle="#fff";ctx.fillText(L.teks,x+6,y+12);});}
+ function labelSumbu(p,warna,teks){const y=Y(p);
+  if(y===null||y<0||y>H-25)return;
+  ctx.strokeStyle=warna;ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(kanan,y);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=warna;ctx.fillRect(kanan+1,y-8,W-kanan-1,16);
+  ctx.fillStyle="#fff";ctx.fillText(teks,kanan+4,y+3);}
  if(fibo&&inst("emas"))kotak(fibo.tMulai,fibo.emasAtas,fibo.emasBawah,
-  "rgba(229,184,92,.12)","rgba(229,184,92,.55)",false);
+  "rgba(229,184,92,.12)","rgba(229,184,92,.55)",false,1);
  if(fibo&&inst("fibo"))fibo.level.forEach(l=>{const y=Y(l.harga);
   if(y===null||y<0||y>H-25)return;ctx.strokeStyle="rgba(170,183,200,.45)";
   ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(kanan,y);ctx.stroke();
@@ -337,17 +387,36 @@ function drawOverlay(){
   else{isi=merah?"rgba(228,92,104,.18)":"rgba(57,201,154,.18)";
    garis=merah?"#e45c68":"#39c99a";putus=false;}
   z._kotak=kotak(bars[z.idxAsal].time,z.atas,z.bawah,isi,garis,putus);});
- if(inst("fvg"))fvgs.forEach(f=>{const merah=f.jenis==="SUPPLY";
+ if(inst("fvgseparuh")||inst("fvgtanpa"))fvgs.forEach(f=>{
+  const merah=f.jenis==="SUPPLY";
   const r=kotak(f.time,f.atas,f.bawah,
-   merah?"rgba(228,92,104,.22)":"rgba(57,201,154,.22)",
-   merah?"#e45c68":"#39c99a",true);
-  if(r)label(r.x1+4,r.y1+2,"FVG",merah?"#c93a47":"#1e8067");});
+   inst("fvgtanpa")?null:merah?"rgba(228,92,104,.22)":"rgba(57,201,154,.22)",
+   merah?"#e45c68":"#39c99a",true,1);
+  if(!r)return;
+  if(inst("fvgseparuh")&&!inst("fvgtanpa")){
+   const ym=(r.y1+r.y2)/2;ctx.strokeStyle=merah?"#e45c68":"#39c99a";
+   ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(r.x1,ym);
+   ctx.lineTo(kanan,ym);ctx.stroke();ctx.setLineDash([]);}
+  label(r.x1+4,r.y1+2,"FVG",merah?"#c93a47":"#1e8067");});
+ if(inst("smc")&&inst("bodyob"))tampil.filter(z=>!z.tembus).forEach(z=>{
+  const merah=z.jenis==="SUPPLY",asal=bars[z.idxAsal];
+  const r=kotak(asal.time,Math.max(asal.open,asal.close),
+   Math.min(asal.open,asal.close),
+   merah?"rgba(228,92,104,.38)":"rgba(57,201,154,.38)",
+   merah?"#e45c68":"#39c99a",false,1);
+  if(r)label(r.x1+4,r.y1-19,"OB",merah?"#c93a47":"#1e8067");});
  if(inst("smc"))tampil.forEach(z=>{if(!z._kotak)return;
   const merah=jenisEfektif(z)==="SUPPLY";
   label(z._kotak.x1+4,merah?z._kotak.y1-19:z._kotak.y2+3,
    z.tembus?(z.jenis==="DEMAND"?"Flip jadi Supply":"Flip jadi Demand")
    :(merah?"Supply":"Area Demand")+" · "+(z._lawan?"lawan tren":"searah tren"),
    z.tembus?"#40536a":merah?"#c93a47":"#1e8067");});
+ if(inst("bingkai")&&tampil.length){
+  const z=tampil.slice().sort((a,b)=>b.skor-a.skor)[0];
+  let atas=z.atas,bawah=z.bawah;
+  fvgs.forEach(f=>{if(tumpang(atas,bawah,f.atas,f.bawah)){
+   atas=Math.max(atas,f.atas);bawah=Math.min(bawah,f.bawah);}});
+  kotak(bars[z.idxAsal].time,atas,bawah,null,"rgba(229,184,92,.9)",false,2);}
  if(inst("ma24")&&maData.length>1){ctx.lineWidth=2;
   const t=maData.slice(-3000);
   for(let i=1;i<t.length;i++){const x1=X(t[i-1].time),y1=Y(t[i-1].value),
@@ -366,20 +435,15 @@ function drawOverlay(){
   const x=X(e.time),y=Y(e.naik?e.bawah:e.atas);
   if(x===null||y===null||x<0||x>kanan)return;
   const cy=e.naik?y+12:y-12;ctx.beginPath();ctx.arc(x,cy,7,0,7);
-  ctx.fillStyle=e.naik?"#39c99a":"#e45c68";ctx.fill();
+  ctx.fillStyle=e.naik?"rgba(57,201,154,.9)":"rgba(228,92,104,.9)";ctx.fill();
+  ctx.strokeStyle="#fff";ctx.stroke();
   ctx.fillStyle="#fff";ctx.fillText("E",x-3,cy+3);});
- if(inst("sr"))srLevels.forEach(s=>{const y=Y(s.harga);
-  if(y===null||y<0||y>H-25)return;
-  ctx.strokeStyle=s.jenis==="S"?"#1e8067":"#c93a47";ctx.setLineDash([5,4]);
-  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(kanan,y);ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle=s.jenis==="S"?"#1e8067":"#c93a47";
-  ctx.fillRect(kanan+1,y-8,W-kanan-1,16);ctx.fillStyle="#fff";
-  ctx.fillText(s.jenis+" "+fmt(s.harga),kanan+4,y+3);});
- if(inst("pivot")&&pivotPP){const y=Y(pivotPP);
-  if(y!==null&&y>=0&&y<=H-25){ctx.strokeStyle="#b96f1e";ctx.setLineDash([5,4]);
-   ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(kanan,y);ctx.stroke();ctx.setLineDash([]);
-   ctx.fillStyle="#b96f1e";ctx.fillRect(kanan+1,y-8,W-kanan-1,16);
-   ctx.fillStyle="#fff";ctx.fillText("PP "+fmt(pivotPP),kanan+4,y+3);}}
+ srLevels.forEach(s=>{
+  if(s.jenis==="S"&&!inst("support"))return;
+  if(s.jenis==="R"&&!inst("resistance"))return;
+  labelSumbu(s.harga,s.jenis==="S"?"#1e8067":"#c93a47",
+   s.jenis+" "+fmt(s.harga));});
+ if(inst("pivot")&&pivotPP)labelSumbu(pivotPP,"#b96f1e","PP "+fmt(pivotPP));
  if(rencanaRR){const r=rencanaRR,x1=kanan*.34,x2=kanan*.94;
   const yE=Y(r.entry),ySL=Y(r.sl),yTP=Y(r.tp);
   if(yE!==null&&ySL!==null&&yTP!==null){
@@ -539,10 +603,11 @@ async function reload(lama){const giliran=++muatKe;
  $("symbolTitle").textContent=symbol;$("rekSimbol").textContent=symbol;
  bars=[];zones=[];fvgs=[];srLevels=[];engulfings=[];struktur=[];
  trenStruktur=0;swingsMayor=[];maData=[];emaData=[];fibo=null;pivotPP=null;
- rencanaRR=null;trenMulti={};rangeMin=rangeMax=null;
+ setRencanaRR(null);trenMulti={};rangeMin=rangeMax=null;
  priceSpan=symbol==="BTCUSD"?600:20;setLive(true);
  series.setData(bars);series.setMarkers([]);
- $("price").textContent="-";$("lastUpdate").textContent="";infoCandle();
+ $("price").textContent="-";$("change").textContent="";
+ $("lastUpdate").textContent="";infoCandle();
  $("supplyZones").innerHTML="";$("demandZones").innerHTML="";
  series.applyOptions({priceFormat:{type:"price",precision:digits(),
   minMove:Math.pow(10,-digits())}});
@@ -584,8 +649,7 @@ function detectStructure(){struktur=[];trenStruktur=0;swingsMayor=[];
   else if(hh||hl)trenStruktur=1;else if(lh||ll)trenStruktur=-1;}
  struktur=struktur.slice(-6);}
 function perbaikiTren(){
- const br=struktur[struktur.length-1];
- if(!br||maData.length<11)return;
+ if(maData.length<11)return;
  const maKini=maData.at(-1).value,maLalu=maData.at(-11).value;
  if(hargaKini()<maKini&&maKini<maLalu)trenStruktur=-1;
  else if(hargaKini()>maKini&&maKini>maLalu)trenStruktur=1;}
@@ -767,8 +831,8 @@ function saranSLTP(z,untukRencana){
 function fokusZona(z){
  document.querySelector('[data-page="pageChart"]').click();setLive(false);
  const saran=saranSLTP(z,true);
- rencanaRR=saran.tp?{entry:saran.entry,sl:saran.sl,tp:saran.tp,
-  rencana:!saran.layak}:null;
+ setRencanaRR(saran.tp&&saran.rasio>=RR_MIN?
+  {entry:saran.entry,sl:saran.sl,tp:saran.tp,rencana:!saran.layak}:null);
  tampilkanAwal();
  let atas=Math.max(z.atas,hargaKini()),bawah=Math.min(z.bawah,hargaKini());
  if(rencanaRR){atas=Math.max(atas,rencanaRR.sl,rencanaRR.tp);
@@ -780,12 +844,14 @@ function fokusZona(z){
   fmt(z.atas)+(z.tembus?" (flip)":"")+"</b><br>"+(saran.layak?
   "Entry "+fmt(saran.entry)+" · SL "+fmt(saran.sl)+" · TP "+fmt(saran.tp)+
   " · TP:SL "+saran.rasio.toFixed(1).replace(".",",")+
-  "<br>E = Entry."
-  :"Kotak putus-putus itu rencana, belum rekomendasi. "+saran.teks);
+  "<br>E = Entry. Tombol × menutup SL/TP."
+  :rencanaRR?"Kotak putus-putus itu rencana, belum rekomendasi. "+saran.teks
+  :saran.teks+" TP:SL rencana "+
+   (saran.rasio?saran.rasio.toFixed(1).replace(".",","):"-")+
+   ", di bawah 1,6 jadi kotak tidak digambar.");
  mintaGambar();window.scrollTo({top:0,behavior:"smooth"});}
 function renderBacaan(){const el=$("bacaan");
  if(!bars.length){el.innerHTML='<div class="muted">Membaca struktur...</div>';return;}
- const harga=hargaKini();
  const tren=trenStruktur>0?"NAIK":trenStruktur<0?"TURUN":"SIDEWAYS";
  const aktif=trenStruktur>0?"Demand":trenStruktur<0?"Supply":null;
  const pantau=trenStruktur>0?"Supply":trenStruktur<0?"Demand":null;
@@ -795,10 +861,8 @@ function renderBacaan(){const el=$("bacaan");
    "Area aktif hanya "+aktif+" karena searah tren. "+pantau+
    " lawan tren hanya dipantau."
    :"Tren belum jelas, semua area dipantau.")+"</div>";
- const daftar=zonaTampil().slice().sort((a,b)=>
-  Math.abs((a.atas+a.bawah)/2-harga)-Math.abs((b.atas+b.bawah)/2-harga));
- if(!daftar.length)html+='<div class="muted">Belum ada area aktif di dekat '+
-  'harga. Zona jauh sedang tidur.</div>';
+ const daftar=zonaKartu();
+ if(!daftar.length)html+='<div class="muted">Belum ada area aktif di dekat harga.</div>';
  daftar.forEach(z=>{const supply=jenisEfektif(z)==="SUPPLY";
   const lawan=trenStruktur!==0&&((supply&&trenStruktur>0)||
    (!supply&&trenStruktur<0));
@@ -818,8 +882,9 @@ function renderBacaan(){const el=$("bacaan");
    "<details><summary>Lihat plan dan alasan</summary>"+
    '<div class="sub-judul">PLAN</div><div class="plan-langkah">'+
    "1. Tunggu harga masuk area "+fmt(z.bawah)+" – "+fmt(z.atas)+
-   ", jangan dikejar.<br>2. Lihat penolakan di dalam area.<br>"+
-   "3. Batal kalau harga menembus "+
+   ", jangan dikejar. Entry awal di tepi area itu pilihanmu.<br>"+
+   "2. Lihat penolakan di dalam area, ekor panjang atau candle berbalik "+
+   (supply?"turun":"naik")+".<br>3. Batal kalau harga menembus "+
    (supply?"ke atas "+fmt(z.atas):"ke bawah "+fmt(z.bawah))+".</div>"+
    '<div class="sub-judul">SARAN SL/TP</div><div class="sltp">'+
    saran.teks+"</div>"+
@@ -831,7 +896,7 @@ function renderBacaan(){const el=$("bacaan");
  el.querySelectorAll("[data-lihat]").forEach(b=>
   b.onclick=()=>fokusZona(zones[+b.dataset.lihat]));}
 function renderZones(){
- const tampil=zonaTampil().filter(z=>!z.tembus);
+ const tampil=zonaKartu().filter(z=>!z.tembus);
  const buat=z=>'<div class="zone'+(z.jenis==="DEMAND"?" demand":"")+
   '" data-zona="'+zones.indexOf(z)+'"><div class="zone-title">'+z.jenis+
   " · "+z.sentuh+"× · skor "+z.skor.toFixed(1)+"</div>"+
@@ -863,7 +928,7 @@ function renderRekomendasi(){const el=$("rekomendasi");
  const bobot={M5:1,M15:2,H1:3,H4:4,D1:5};let arah=0;
  Object.keys(bobot).forEach(tf=>arah+=(trenMulti[tf]||0)*bobot[tf]);
  const arahUtama=arah>2?1:arah<-2?-1:0;
- const nilai=zonaTampil().map(z=>{const supply=jenisEfektif(z)==="SUPPLY";
+ const nilai=zonaKartu().map(z=>{const supply=jenisEfektif(z)==="SUPPLY";
   let n=z.skor;
   if(arahUtama)n+=((supply&&arahUtama<0)||(!supply&&arahUtama>0))?4:-4;
   if(trenStruktur)n+=((supply&&trenStruktur<0)||
@@ -913,8 +978,8 @@ function runAnalysis(){if(bars.length<20)return;
    " di "+fmt(e.harga)).join("<br>");
  if(symbol!==rekSimbol||Date.now()-rekTerakhir>60000){
   rekTerakhir=Date.now();rekSimbol=symbol;muatTrenMulti();}}
-/* ===== Berita ===== */
-let kalender=[],filterMU="Semua",filterHari=null,newsTimer=null;
+let kalender=[],filterMU="Semua",filterHari=null;
+let timerHitung=null,timerKalender=null,timerHeadline=null;
 const MU_SIMBOL={XAUUSD:["USD"],EURUSD:["EUR","USD"],GBPUSD:["GBP","USD"],
  USDJPY:["USD","JPY"],BTCUSD:["USD"]};
 const samaHari=(a,b)=>a.getFullYear()===b.getFullYear()&&
@@ -922,10 +987,7 @@ const samaHari=(a,b)=>a.getFullYear()===b.getFullYear()&&
 const jamWIB=d=>d.toLocaleTimeString("id-ID",
  {hour:"2-digit",minute:"2-digit",hour12:false}).replace(".",":");
 const relevan=e=>(MU_SIMBOL[symbol]||["USD"]).includes(e.mataUang);
-async function muatNews(){
- const jam=new Date().getHours();
- $("sapaan").innerHTML=(jam<11?"Selamat pagi":jam<15?"Selamat siang":
-  jam<19?"Selamat sore":"Selamat malam")+",<br>Ferizal";
+async function muatKalender(){
  try{const res=await fetch(
    "https://nfs.faireconomy.media/ff_calendar_thisweek.json");
   if(!res.ok)throw new Error("HTTP "+res.status);
@@ -933,12 +995,23 @@ async function muatNews(){
    waktu:new Date(e.date),dampak:e.impact,forecast:e.forecast||"",
    previous:e.previous||"",actual:e.actual||""}))
    .filter(e=>isFinite(e.waktu)).sort((a,b)=>a.waktu-b.waktu);
- }catch(e){kalender=[];
-  $("newsIntinya").textContent="Kalender rilis gagal dimuat.";}
- renderNews();muatHeadlines();
- if(newsTimer)clearInterval(newsTimer);
- newsTimer=setInterval(renderCountdown,1000);}
-function renderNews(){const kini=new Date();
+  $("newsUpdate").textContent="● Realtime · WIB · diperbarui "+
+   new Date().toLocaleTimeString("id-ID");
+ }catch(e){$("newsIntinya").textContent=
+  "Kalender rilis gagal dimuat: "+e.message+
+  ". Dicoba lagi otomatis 60 detik lagi.";}
+ renderNews();}
+function muatNews(){
+ const jam=new Date().getHours();
+ $("sapaan").innerHTML=(jam<11?"Selamat pagi":jam<15?"Selamat siang":
+  jam<19?"Selamat sore":"Selamat malam")+",<br>Ferizal";
+ muatKalender();muatHeadlines();
+ clearInterval(timerHitung);clearInterval(timerKalender);
+ clearInterval(timerHeadline);
+ timerHitung=setInterval(renderCountdown,1000);
+ timerKalender=setInterval(muatKalender,60000);
+ timerHeadline=setInterval(muatHeadlines,300000);}
+function renderNews(){if(!kalender.length)return;const kini=new Date();
  const hariIni=kalender.filter(e=>samaHari(e.waktu,kini));
  const besar=hariIni.filter(e=>e.dampak==="High"&&relevan(e));
  const sisa=besar.filter(e=>e.waktu>kini);
@@ -1005,7 +1078,7 @@ function renderCountdown(){
  const kini=new Date();
  const berikut=kalender.filter(e=>e.waktu>kini&&e.dampak==="High"&&relevan(e))[0]
   ||kalender.filter(e=>e.waktu>kini)[0];
- const el=$("newsCountdown");if(!el)return;
+ const el=$("newsCountdown");if(!el||!kalender.length)return;
  if(!berikut){el.innerHTML='<span class="label">Rilis berikutnya</span>'+
   '<div class="waktu">-</div><div class="muted">Tidak ada rilis tersisa minggu ini.</div>';
   return;}
@@ -1050,7 +1123,8 @@ async function muatHeadlines(){
      new Date(tgl).toLocaleString("id-ID",{day:"numeric",month:"short",
       hour:"2-digit",minute:"2-digit"}):"")+"</div></div></div>";}).join("");
  }catch(e){$("newsHeadlines").innerHTML=
-  '<div class="muted">Headline berita gagal dimuat, kalender rilis tetap jalan.</div>';}}
+  '<div class="muted">Headline gagal dimuat: '+e.message+
+  '. Kalender tetap jalan.</div>';}}
 function navigate(pageId,btn){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  document.querySelectorAll("footer button").forEach(b=>b.classList.remove("active"));
@@ -1082,7 +1156,7 @@ $("simpanKey").onclick=()=>{const isi=$("apiKey").value.trim();
  else localStorage.removeItem("twelve_key");
  $("apiKey").value="";tampilKeyStatus();reload();};
 $("timeframe").value=timeframe;$("settingTimeframe").value=timeframe;
-buatIndikator();tampilKeyStatus();initChart();reload();
+buatIndikator();tampilKeyStatus();initChart();reload();muatNews();
 connect().catch(e=>setStatus("Koneksi gagal: "+e.message));
 </script>
 </body>
