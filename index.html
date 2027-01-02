@@ -226,7 +226,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 4.9.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 5.0.0</div>
   </div>
 </section>
 
@@ -251,7 +251,6 @@ const TF_TWELVE = { M1:"1min", M5:"5min", M15:"15min", M30:"30min",
 const SIMBOL_TWELVE = { XAUUSD:"XAU/USD", EURUSD:"EUR/USD",
                         GBPUSD:"GBP/USD", USDJPY:"USD/JPY",
                         BTCUSD:"BTC/USD" };
-/* Target candle per timeframe, setahun buat semua kecuali M1 */
 const TARGET = { M1:5000, M5:75000, M15:25000, M30:12500,
                  H1:6500, H4:1600, D1:300 };
 const $ = id => document.getElementById(id);
@@ -292,6 +291,10 @@ const digits = () => symbol === "USDJPY" ? 3 :
 const fmt = p => p.toFixed(digits());
 const tumpang = (a1,a2,b1,b2) => a2 <= b1 && a1 >= b2;
 const zonaHidup = () => zones.filter(z => !z.tembus);
+/* Batas gerakan yang dianggap tidak bergerak, per simbol */
+const batasDatar = () =>
+  (symbol === "XAUUSD" || symbol === "BTCUSD") ? 0.05 :
+  symbol === "USDJPY" ? 0.005 : 0.00005;
 
 function setStatus(s){
   if (s === lastStatus) return;
@@ -715,18 +718,24 @@ async function saveCache(){
       .put(simpan, cacheKey());
   } catch(e){}
 }
+/* Buang candle libur: gerakannya nyaris nol dan harganya
+   sama dengan candle sebelumnya, beruntun panjang */
+function saringDatar(daftar){
+  const batas = batasDatar();
+  const hasil = [];
+  daftar.forEach(b => {
+    const sebelum = hasil[hasil.length-1];
+    const datar = (b.high - b.low) <= batas;
+    if (datar && sebelum && Math.abs(b.close - sebelum.close) <= batas)
+      return;
+    hasil.push(b);
+  });
+  return hasil;
+}
 function mergeBars(incoming){
   const map = new Map(bars.map(b => [b.time, b]));
   incoming.forEach(b => map.set(b.time, b));
-  bars = [...map.values()].sort((a,b) => a.time - b.time)
-    .filter((b, i, arr) => {
-      /* buang candle datar libur: harga sama persis semua,
-         dan sama dengan candle sebelumnya */
-      const datar = b.open === b.high && b.high === b.low && b.low === b.close;
-      if (!datar) return true;
-      const sebelum = arr[i-1];
-      return !sebelum || sebelum.close !== b.close;
-    });
+  bars = saringDatar([...map.values()].sort((a,b) => a.time - b.time));
 }
 
 /* ================= DATA ================= */
@@ -740,7 +749,6 @@ async function ambilBarsBiQuote(sym, interval){
   })).filter(b => isFinite(b.close));
 }
 
-/* Satu potong history dari Twelve Data, mundur pakai end_date */
 async function ambilPotongTwelve(sym, tf, sebelum){
   const key = ambilKey();
   if (!key) throw new Error("Key belum diisi");
@@ -863,8 +871,8 @@ function onTick(bid){
     return;
   }
   let last = bars[bars.length-1];
-  if (t > last.time && bid === last.close &&
-      last.open === last.high && last.high === last.low){
+  if (t > last.time && Math.abs(bid - last.close) <= batasDatar() &&
+      (last.high - last.low) <= batasDatar()){
     return; /* pasar libur, jangan buat candle datar baru */
   }
   if (t > last.time){
@@ -927,7 +935,7 @@ async function reload(simbolLama){
   $("demandZones").innerHTML = "";
   series.applyOptions({ priceFormat:{ type:"price", precision:digits(),
                                       minMove:Math.pow(10,-digits()) } });
-  bars = await loadCache();
+  bars = saringDatar(await loadCache());
   if (giliran !== muatKe) return;
   if (bars.length){
     series.setData(bars);
@@ -1088,7 +1096,6 @@ function detectZones(){
   const harga = bars[bars.length-1].close;
   const body = b => Math.abs(b.close - b.open);
   const kandidat = [];
-  /* Zona yang jauh sekali dari harga tidak dihitung, biar ringan */
   const dekat = bars.slice(-500);
   const rentang = (Math.max(...dekat.map(b=>b.high)) -
                    Math.min(...dekat.map(b=>b.low))) * 3 || priceSpan * 3;
@@ -1331,7 +1338,6 @@ $("settingSymbol").addEventListener("change", e => gantiSimbol(e.target.value));
 $("timeframe").addEventListener("change", e => gantiTimeframe(e.target.value));
 $("settingTimeframe").addEventListener("change", e => gantiTimeframe(e.target.value));
 
-/* Kolom API key */
 function tampilKeyStatus(){
   $("keyStatus").textContent = ambilKey()
     ? "Key tersimpan di HP ini (" + ambilKey().length + " karakter)"
