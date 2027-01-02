@@ -226,7 +226,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 5.3.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 5.4.0</div>
   </div>
 </section>
 
@@ -712,13 +712,14 @@ async function saveCache(){
       .put(simpan, cacheKey());
   } catch(e){}
 }
-/* Buang candle libur, disaring per RANGKAIAN, bukan per candle.
+/* Buang candle libur, disaring per RANGKAIAN.
    1. Saringan waktu: forex/emas tutup akhir pekan.
-   2. Saringan rangkaian: kalau selama sekitar 2 jam harga close
-      muter di rentang lebih sempit dari 0,01% harga, seluruh
-      rangkaian itu pasar tutup. Buang semuanya, termasuk candle
-      yang wick-nya loncat sesekali. Menyaring satu-satu bikin
-      chart bolong-bolong. */
+   2. Saringan proporsi diam: dalam jendela sekitar 2 jam, kalau
+      75% candle body-nya nyaris nol atau close-nya persis sama
+      dengan candle sebelumnya, seluruh jendela itu pasar tutup.
+      Pasar sideways beneran body-nya tetap gerak, yang diam
+      total cuma pasar tutup. Kriteria ini tidak ketipu harga
+      libur yang ngesot pelan-pelan. */
 function saringDatar(daftar){
   let hasil = daftar.filter(b => {
     if (symbol === "BTCUSD") return true;
@@ -733,24 +734,20 @@ function saringDatar(daftar){
   if (hasil.length < 20) return hasil;
   const jendela = Math.min(60, Math.max(8,
     Math.round(7200 / TF[timeframe][1])));
+  const diam = hasil.map((b, i) => {
+    const batasBody = b.close * 0.00002;
+    if (Math.abs(b.close - b.open) <= batasBody) return true;
+    if (i > 0 && b.close === hasil[i-1].close) return true;
+    return false;
+  });
   const libur = new Array(hasil.length).fill(false);
-  for (let i = 0; i + jendela <= hasil.length; i++){
-    let atas = -Infinity, bawah = Infinity;
-    for (let j = i; j < i + jendela; j++){
-      if (hasil[j].close > atas) atas = hasil[j].close;
-      if (hasil[j].close < bawah) bawah = hasil[j].close;
-    }
-    if (atas - bawah <= hasil[i].close * 0.0001)
-      for (let j = i; j < i + jendela; j++) libur[j] = true;
+  let jumlahDiam = 0;
+  for (let i = 0; i < hasil.length; i++){
+    if (diam[i]) jumlahDiam++;
+    if (i >= jendela && diam[i - jendela]) jumlahDiam--;
+    if (i >= jendela - 1 && jumlahDiam >= jendela * 0.75)
+      for (let j = i - jendela + 1; j <= i; j++) libur[j] = true;
   }
-  /* Ekor rangkaian libur di ujung data: jendela terakhir
-     tidak tertangkap putaran di atas kalau sisanya pendek */
-  const ekor = hasil.slice(-jendela);
-  const atasE = Math.max(...ekor.map(b => b.close));
-  const bawahE = Math.min(...ekor.map(b => b.close));
-  if (atasE - bawahE <= ekor[0].close * 0.0001)
-    for (let j = hasil.length - jendela; j < hasil.length; j++)
-      libur[j] = true;
   hasil = hasil.filter((b, i) => !libur[i]);
   return hasil;
 }
