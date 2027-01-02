@@ -18,14 +18,14 @@ header{background:#172231;padding:15px;border-bottom:1px solid #344459;position:
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .section-title{font-size:14px;font-weight:bold;margin-bottom:12px}
 select{background:#243448;color:#fff;border:1px solid #40536a;border-radius:6px;padding:9px}
-input[type=text]{width:100%;background:#243448;color:#fff;border:1px solid #40536a;border-radius:6px;padding:11px}
+input[type=text],input[type=number]{width:100%;background:#243448;color:#fff;border:1px solid #40536a;border-radius:6px;padding:11px}
 button.aksi{background:#123b34;color:#39c99a;border:1px solid #1e8067;border-radius:6px;padding:11px 16px;font-size:13px;font-weight:bold;width:100%;margin-top:10px}
 .price{font-size:25px;font-weight:bold;margin-top:12px}.change{color:#39c99a;font-size:13px;margin-top:4px}
 .muted{color:#91a0b3;font-size:11px;line-height:1.7}.status{font-size:11px;color:#91a0b3;margin-top:7px}
 .chart-wrap{position:relative}#chart{width:100%;height:380px;touch-action:none}
 #overlay{position:absolute;left:0;top:0;z-index:3;pointer-events:none}
 #liveBtn{position:absolute;right:52px;bottom:28px;z-index:5;display:none;background:#123b34;color:#39c99a;border:1px solid #1e8067;border-radius:6px;padding:7px 12px;font-size:11px;font-weight:bold}
-#tutupRR{position:absolute;right:8px;top:8px;z-index:6;display:block;opacity:.35;width:34px;height:34px;border-radius:50%;background:#4a1f24;color:#ff8f9a;border:1px solid #c93a47;font-size:17px;font-weight:bold;line-height:1}
+#tutupRR{position:absolute;right:8px;top:8px;z-index:6;display:none;width:34px;height:34px;border-radius:50%;background:#4a1f24;color:#ff8f9a;border:1px solid #c93a47;font-size:17px;font-weight:bold;line-height:1}
 #zoomHarga{position:absolute;left:8px;bottom:28px;z-index:5;display:flex;gap:6px}
 #zoomHarga button{background:#243448;color:#e8eef7;border:1px solid #40536a;border-radius:6px;width:38px;height:38px;font-size:18px}
 .legenda{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:10px;color:#91a0b3}
@@ -87,6 +87,19 @@ footer button .nav-icon{font-size:19px}footer button.active{color:#39c99a;backgr
 .countdown{background:#0d1520;border:1px solid #1e8067;border-radius:12px;padding:16px;margin-bottom:12px}
 .countdown .label{display:inline-block;background:#e5b85c;color:#101a28;font-weight:bold;font-size:11px;padding:4px 10px;border-radius:5px}
 .countdown .waktu{font-size:38px;font-weight:bold;color:#39c99a;margin:10px 0}
+.jurnal-judul{font-size:26px;font-weight:bold}
+.tab-jurnal{display:flex;background:#202f42;border-radius:24px;padding:5px;margin:12px 0}
+.tab-jurnal button{flex:1;border:0;background:transparent;color:#91a0b3;border-radius:20px;padding:11px;font-weight:bold}
+.tab-jurnal button.aktif{background:#0d1520;color:#39c99a}
+.baris-atur{display:flex;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid #26364a;font-size:13px}
+.dua-kolom{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kotak-plan{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.kotak-plan div{background:#202f42;border-radius:9px;padding:10px;font-size:11px;line-height:1.7}
+.kotak-plan b{font-size:16px}
+.progres{height:8px;background:#26364a;border-radius:5px;overflow:hidden;margin:10px 0}
+.progres i{display:block;height:100%;background:#39c99a}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th,td{border-bottom:1px solid #26364a;padding:8px 4px;text-align:left}
 </style>
 </head>
 <body>
@@ -144,6 +157,8 @@ footer button .nav-icon{font-size:19px}footer button.active{color:#39c99a;backgr
 <div class="panel"><div class="section-title">Rangkuman Agen Berita hari ini</div>
 <div class="intinya"><span class="tag-inti">INTINYA</span>
 <div class="isi" id="newsIntinya">Membaca kalender rilis...</div></div>
+<div class="sub-judul">ANALISA FUNDAMENTAL</div>
+<div id="newsFundamental" style="font-size:13px;line-height:1.8">-</div>
 <div class="sub-judul">YANG DIBAHAS DI BERITA HARI INI</div>
 <div id="newsHeadlines"><div class="muted">Memuat berita...</div></div>
 <div class="saran-box"><b>Saran trading hari ini</b><div id="newsSaran">-</div></div>
@@ -164,9 +179,63 @@ perkiraan dari sumber publik, bisa kurang tepat. Selalu cek ulang dengan chart s
 </div></div>
 </section>
 <section id="pageJournal" class="page">
-<div class="panel"><div class="section-title">TRADING JOURNAL</div></div>
-<div class="panel"><div class="section-title">RIWAYAT SINYAL</div>
-<div id="journalHistory" class="muted">Belum ada riwayat sinyal.</div></div>
+<div class="muted" id="jurnalBulan">JURNAL</div>
+<div class="jurnal-judul">Jurnal</div>
+<div class="tab-jurnal"><button id="tabStatistik" class="aktif">Statistik</button>
+<button id="tabSpreadsheet">Spreadsheet</button></div>
+<div id="jurnalStatistik">
+<div class="panel"><div class="section-title">Isi ID akun MT5 kamu</div>
+<div class="muted">Satu kolom saja, angka dari akun MT5-mu. Jurnal tetap bisa dipakai sambil jalan.</div>
+<div class="row" style="margin-top:10px"><input type="text" id="mt5Id" placeholder="Contoh: 3216540" style="flex:1">
+<button class="aksi" id="simpanMt5" style="width:auto;margin:0">Simpan</button></div>
+<div class="status" id="mt5Status"></div></div>
+<button class="aksi" id="catatTrade" style="font-size:16px;padding:15px">+ Catat trade</button>
+<div class="panel" id="formJurnal" style="display:none;margin-top:12px">
+<div class="section-title">Catat trade</div>
+<div class="row"><select id="jSimbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option></select>
+<select id="jArah"><option>BUY</option><option>SELL</option></select>
+<select id="jHasil"><option value="">Belum selesai</option><option>TP</option><option>SL</option><option>BE</option></select></div>
+<input type="text" id="jEntry" placeholder="Entry" style="margin-top:8px">
+<input type="text" id="jSL" placeholder="SL" style="margin-top:8px">
+<input type="text" id="jTP" placeholder="TP" style="margin-top:8px">
+<input type="text" id="jLot" placeholder="Lot" style="margin-top:8px">
+<input type="text" id="jProfit" placeholder="Profit $ (contoh 0.30 atau -0.30)" style="margin-top:8px">
+<input type="text" id="jCatatan" placeholder="Catatan" style="margin-top:8px">
+<button class="aksi" id="jurnalDariRencana">Isi dari rencana terakhir di chart</button>
+<button class="aksi" id="jurnalSimpan">Simpan ke Jurnal</button></div>
+<div class="panel" style="margin-top:12px"><div class="section-title">Pengaturan trading</div>
+<div class="baris-atur"><span>Modal awal jurnal</span><b id="aturModal">-</b></div>
+<div class="baris-atur"><span>Fokus trading saya</span><b>XAUUSD · M1</b></div>
+<div class="muted">Fokus juga mengatur kabar dan notif.</div>
+<div class="baris-atur"><span>Trading Plan</span><b id="aturPlan">-</b></div>
+<div class="baris-atur"><span>Statistik jurnal</span><b id="aturStatistik">-</b></div></div>
+<div class="panel"><div class="row"><div class="section-title">Hitung lot</div>
+<span class="muted">dari rencana tradingmu</span></div>
+<div class="dua-kolom">
+<div><div class="muted">Modal ($)</div><input type="number" id="lotModal" value="10"></div>
+<div><div class="muted">Risiko per trade (%)</div><input type="number" id="lotRisiko" value="3"></div></div>
+<div class="baris-atur"><span>Risiko per trade</span><b id="lotRisikoDolar">-</b></div>
+<div class="baris-atur"><span>Lot dari jarak SL rencana</span><b id="lotHasil">-</b></div>
+<div class="muted">Lot dihitung dari angka ini dan jarak stop loss rencana tradingmu. Isi lot itu di jurnal setelah trade ditutup.</div></div>
+<div class="panel"><div class="row"><div class="section-title">Trading Plan</div>
+<span class="muted">Ubah di Hitung lot</span></div>
+<div class="row"><span id="planTargetLabel">Target bulan ini</span><b id="planTarget">-</b></div>
+<div class="progres"><i id="planProgres" style="width:0%"></i></div>
+<div class="kotak-plan">
+<div>Risiko/trade<br><b id="planRisiko">-</b><br><span id="planRisikoDolar">-</span></div>
+<div>Loss hari ini<br><b id="planLoss">-</b><br><span id="planBatasLoss">-</span></div>
+<div>Trade hari ini<br><b id="planTrade">-</b><br><span id="planSisaTrade">-</span></div></div>
+<div style="font-size:13px;line-height:1.7" id="planJeda">Jeda berita: <b>30 menit</b></div></div>
+<div class="panel"><div class="section-title">Disiplin bulan ini</div>
+<div class="baris-atur"><span>Hari sesuai plan</span><b id="disiplinHari">0 dari 0</b></div>
+<div class="baris-atur"><span>Lewat batas loss</span><b id="disiplinLoss">0</b></div>
+<div class="baris-atur"><span>Lewat batas jumlah trade</span><b id="disiplinTrade">0</b></div></div>
+<div class="panel"><div class="section-title">Statistik</div>
+<div id="jurnalStats" class="muted">Statistik muncul setelah ada trade di jurnal.</div></div>
+</div>
+<div id="jurnalSpreadsheet" style="display:none">
+<div class="panel"><div class="section-title">Spreadsheet jurnal</div>
+<div id="journalHistory" class="muted">Belum ada trade.</div></div></div>
 </section>
 <section id="pageSettings" class="page">
 <div class="panel"><div class="section-title">API KEY TWELVE DATA</div>
@@ -182,7 +251,7 @@ perkiraan dari sumber publik, bisa kurang tepat. Selalu cek ulang dengan chart s
 <div class="panel"><div class="section-title">STATUS KONEKSI</div>
 <div class="muted" id="connectionStatus">-</div></div>
 <div class="panel"><div class="section-title">APPLICATION INFORMATION</div>
-<div class="muted">Trading Analyzer<br>Created by: Ferizal Nurdiansyah<br>Version: 6.8.0</div></div>
+<div class="muted">Trading Analyzer<br>Created by: Ferizal Nurdiansyah<br>Version: 6.9.0</div></div>
 </section>
 </div>
 <footer>
@@ -210,7 +279,7 @@ let symbol="XAUUSD",timeframe="M15",chart,series,connection=null;
 let bars=[],zones=[],fvgs=[],srLevels=[],engulfings=[],struktur=[],trenStruktur=0,swingsMayor=[];
 let maData=[],emaData=[],fibo=null,pivotPP=null,loading=false,muatKe=0;
 let priceSpan=20,rangeMin=null,rangeMax=null,lastStatus="",modeLive=true,gambarUlang=false;
-let rencanaRR=null,trenMulti={},rekTerakhir=0,rekSimbol="";
+let rencanaRR=null,rencanaTerakhir=null,trenMulti={},rekTerakhir=0,rekSimbol="";
 const digits=()=>symbol==="USDJPY"?3:(symbol==="XAUUSD"||symbol==="BTCUSD")?2:5;
 const fmt=p=>p.toFixed(digits());
 const tumpang=(a1,a2,b1,b2)=>a2<=b1&&a1>=b2;
@@ -266,7 +335,8 @@ function setStatus(s){if(s===lastStatus)return;lastStatus=s;
  $("connectionStatus").innerHTML="Chart: "+(chart?"Aktif":"-")+"<br>Harga live: "+s;}
 function setLive(on){modeLive=on;$("liveBtn").style.display=on?"none":"block"}
 function setRencanaRR(r){rencanaRR=r;
- $("tutupRR").style.opacity=r?"1":".35";mintaGambar();}
+ if(r)rencanaTerakhir={...r,symbol,timeframe};
+ $("tutupRR").style.display=r?"block":"none";mintaGambar();}
 function mintaGambar(){if(gambarUlang)return;gambarUlang=true;
  requestAnimationFrame(()=>{gambarUlang=false;drawOverlay();});}
 function setPriceRange(c){rangeMin=c-priceSpan/2;rangeMax=c+priceSpan/2;
@@ -463,9 +533,10 @@ function drawOverlay(){
    const pipTP=Math.round(Math.abs(r.tp-r.entry)/pipSize());
    const pipSL=Math.round(Math.abs(r.entry-r.sl)/pipSize());
    const rasio=Math.abs(r.tp-r.entry)/Math.abs(r.entry-r.sl);
+   const kurang=rasio<RR_MIN;
    label(tx-34,Math.min(yE,yTP)+6,"TP "+pipTP+" pip","#1e8067");
    label(tx-72,yE-9,(r.rencana?"Rencana":"Entry")+" · TP:SL "+
-    rasio.toFixed(1).replace(".",","),"#101a28");
+    rasio.toFixed(1).replace(".",",")+(kurang?" kurang":""),"#101a28");
    label(tx-34,Math.max(yE,ySL)-24,"SL "+pipSL+" pip","#c93a47");
    const tag=(p,warna,teks)=>{const y=Y(p);
     if(y===null||y<0||y>H-25)return;ctx.fillStyle=warna;ctx.beginPath();
@@ -618,7 +689,7 @@ async function reload(lama){const giliran=++muatKe;
   setPriceRange(hargaKini());$("price").textContent=fmt(hargaKini());infoCandle();}
  loadAux(symbol);await loadHistory(giliran);
  if(connection&&connection.state===signalR.HubConnectionState.Connected){
-  if(lama&&lama!==symbol)await connection.invoke("Unsubscribe",[lama]);
+  if(lama&&lama!==symbol)await connection.invoke("Unsubscribe",);
   await connection.invoke("Subscribe",[symbol]);}}
 function detectStructure(){struktur=[];trenStruktur=0;swingsMayor=[];
  if(bars.length<30)return;const A=atr(),swings=[];
@@ -831,7 +902,7 @@ function saranSLTP(z,untukRencana){
 function fokusZona(z){
  document.querySelector('[data-page="pageChart"]').click();setLive(false);
  const saran=saranSLTP(z,true);
- setRencanaRR(saran.tp&&saran.rasio>=RR_MIN?
+ setRencanaRR(saran.tp?
   {entry:saran.entry,sl:saran.sl,tp:saran.tp,rencana:!saran.layak}:null);
  tampilkanAwal();
  let atas=Math.max(z.atas,hargaKini()),bawah=Math.min(z.bawah,hargaKini());
@@ -845,10 +916,12 @@ function fokusZona(z){
   "Entry "+fmt(saran.entry)+" · SL "+fmt(saran.sl)+" · TP "+fmt(saran.tp)+
   " · TP:SL "+saran.rasio.toFixed(1).replace(".",",")+
   "<br>E = Entry. Tombol × menutup SL/TP."
-  :rencanaRR?"Kotak putus-putus itu rencana, belum rekomendasi. "+saran.teks
-  :saran.teks+" TP:SL rencana "+
+  :rencanaRR?"Kotak putus-putus itu rencana, belum rekomendasi. "+saran.teks+
+   " TP:SL rencana "+
    (saran.rasio?saran.rasio.toFixed(1).replace(".",","):"-")+
-   ", di bawah 1,6 jadi kotak tidak digambar.");
+   (saran.rasio&&saran.rasio<RR_MIN?", di bawah 1,6.":".")+
+   " Tombol × menutup SL/TP."
+  :saran.teks);
  mintaGambar();window.scrollTo({top:0,behavior:"smooth"});}
 function renderBacaan(){const el=$("bacaan");
  if(!bars.length){el.innerHTML='<div class="muted">Membaca struktur...</div>';return;}
@@ -978,7 +1051,7 @@ function runAnalysis(){if(bars.length<20)return;
    " di "+fmt(e.harga)).join("<br>");
  if(symbol!==rekSimbol||Date.now()-rekTerakhir>60000){
   rekTerakhir=Date.now();rekSimbol=symbol;muatTrenMulti();}}
-let kalender=[],filterMU="Semua",filterHari=null;
+let kalender=[],filterMU="Semua",filterHari=null,headlineTerakhir=[];
 let timerHitung=null,timerKalender=null,timerHeadline=null;
 const MU_SIMBOL={XAUUSD:["USD"],EURUSD:["EUR","USD"],GBPUSD:["GBP","USD"],
  USDJPY:["USD","JPY"],BTCUSD:["USD"]};
@@ -987,11 +1060,24 @@ const samaHari=(a,b)=>a.getFullYear()===b.getFullYear()&&
 const jamWIB=d=>d.toLocaleTimeString("id-ID",
  {hour:"2-digit",minute:"2-digit",hour12:false}).replace(".",":");
 const relevan=e=>(MU_SIMBOL[symbol]||["USD"]).includes(e.mataUang);
-async function muatKalender(){
- try{const res=await fetch(
-   "https://nfs.faireconomy.media/ff_calendar_thisweek.json");
+async function ambilLewatProxy(url){
+ const jalur=[url,
+  "https://api.allorigins.win/raw?url="+encodeURIComponent(url),
+  "https://corsproxy.io/?url="+encodeURIComponent(url),
+  "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(url)];
+ let terakhir=null;
+ for(const j of jalur){try{
+  const res=await fetch(j);
   if(!res.ok)throw new Error("HTTP "+res.status);
-  kalender=(await res.json()).map(e=>({judul:e.title,mataUang:e.country,
+  const teks=await res.text();
+  if(teks&&teks.length>20)return teks;
+  throw new Error("kosong");
+ }catch(e){terakhir=e;}}
+ throw terakhir||new Error("semua jalur gagal");}
+async function muatKalender(){
+ try{const teks=await ambilLewatProxy(
+   "https://nfs.faireconomy.media/ff_calendar_thisweek.json");
+  kalender=JSON.parse(teks).map(e=>({judul:e.title,mataUang:e.country,
    waktu:new Date(e.date),dampak:e.impact,forecast:e.forecast||"",
    previous:e.previous||"",actual:e.actual||""}))
    .filter(e=>isFinite(e.waktu)).sort((a,b)=>a.waktu-b.waktu);
@@ -999,7 +1085,10 @@ async function muatKalender(){
    new Date().toLocaleTimeString("id-ID");
  }catch(e){$("newsIntinya").textContent=
   "Kalender rilis gagal dimuat: "+e.message+
-  ". Dicoba lagi otomatis 60 detik lagi.";}
+  ". Dicoba lagi otomatis 60 detik lagi.";
+  $("newsFundamental").textContent=
+  "Analisa fundamental belum bisa dibuat karena kalender gagal dimuat: "+
+  e.message;}
  renderNews();}
 function muatNews(){
  const jam=new Date().getHours();
@@ -1011,6 +1100,56 @@ function muatNews(){
  timerHitung=setInterval(renderCountdown,1000);
  timerKalender=setInterval(muatKalender,60000);
  timerHeadline=setInterval(muatHeadlines,300000);}
+function renderFundamental(){const el=$("newsFundamental");
+ if(!kalender.length)return;const kini=new Date();
+ const hariIni=kalender.filter(e=>samaHari(e.waktu,kini)&&relevan(e));
+ const besar=hariIni.filter(e=>e.dampak==="High");
+ const sedang=hariIni.filter(e=>e.dampak==="Medium");
+ const sisa=besar.filter(e=>e.waktu>kini);
+ const sudah=besar.filter(e=>e.waktu<=kini&&e.actual);
+ const angka=s=>parseFloat(String(s).replace(/[^0-9.\-]/g,""));
+ let arahUSD=0;const catatan=[];
+ sudah.forEach(e=>{const a=angka(e.actual),f=angka(e.forecast);
+  if(!isFinite(a)||!isFinite(f)||a===f)return;
+  const lebih=a>f;
+  if(/unemployment|jobless/i.test(e.judul)){
+   arahUSD+=lebih?-1:1;
+   catatan.push(e.judul+" aktual "+e.actual+" vs forecast "+e.forecast+
+    ", "+(lebih?"lebih buruk untuk USD":"lebih baik untuk USD")+".");}
+  else{arahUSD+=lebih?1:-1;
+   catatan.push(e.judul+" aktual "+e.actual+" vs forecast "+e.forecast+
+    ", "+(lebih?"di atas perkiraan, USD cenderung menguat":
+    "di bawah perkiraan, USD cenderung melemah")+".");}});
+ const emas=symbol==="XAUUSD";
+ let kesimpulan;
+ if(!besar.length&&!sedang.length)
+  kesimpulan="Hari ini tidak ada rilis penting untuk "+symbol+
+   ". Fundamental cenderung tenang, arah lebih ditentukan teknikal dan sentimen risiko.";
+ else if(!sisa.length&&!sudah.length)
+  kesimpulan="Rilis penting hari ini sudah lewat atau belum ada angka aktual. "+
+   "Belum ada dorongan fundamental baru untuk "+symbol+".";
+ else if(arahUSD>0)
+  kesimpulan="Data yang sudah rilis cenderung menguatkan USD."+
+   (emas?" Untuk emas itu tekanan turun, jadi area Demand perlu konfirmasi lebih kuat, dan Supply searah tekanan fundamental."
+    :" Perhatikan arah pasangan mata uangnya terhadap USD.");
+ else if(arahUSD<0)
+  kesimpulan="Data yang sudah rilis cenderung melemahkan USD."+
+   (emas?" Untuk emas itu dukungan naik, jadi Demand searah dorongan fundamental, Supply lawan arah perlu hati-hati."
+    :" Perhatikan arah pasangan mata uangnya terhadap USD.");
+ else kesimpulan="Belum ada kejutan data yang jelas. Fundamental masih menunggu rilis berikutnya.";
+ const risiko=sisa.length?
+  "Risiko terbesar: "+sisa.map(e=>e.mataUang+" "+e.judul+" jam "+
+   jamWIB(e.waktu)+" WIB").join(", ")+
+   ". Di sekitar jam itu spread bisa melebar dan harga bisa menyapu SL dua arah."
+  :"Tidak ada rilis berdampak tinggi tersisa hari ini untuk "+symbol+".";
+ const sentimen=headlineTerakhir.length?
+  "Dari headline: "+headlineTerakhir.slice(0,3).join(" · ")+".":"";
+ el.innerHTML="<b>Kesimpulan:</b> "+kesimpulan+"<br>"+
+  (catatan.length?"<b>Data yang sudah rilis:</b><br>• "+
+   catatan.join("<br>• ")+"<br>":"")+
+  "<b>Yang perlu diwaspadai:</b> "+risiko+
+  (sentimen?"<br>"+sentimen:"")+
+  "<br><span class='muted'>Ini bacaan dari kalender dan headline publik, bukan kepastian arah. Tetap tunggu harga masuk area di chart.</span>";}
 function renderNews(){if(!kalender.length)return;const kini=new Date();
  const hariIni=kalender.filter(e=>samaHari(e.waktu,kini));
  const besar=hariIni.filter(e=>e.dampak==="High"&&relevan(e));
@@ -1019,6 +1158,7 @@ function renderNews(){if(!kalender.length)return;const kini=new Date();
   "Ada "+besar.length+" rilis berdampak tinggi hari ini: "+
   besar.map(e=>e.mataUang+" "+e.judul+" "+jamWIB(e.waktu)+" WIB").join(", ")+"."
   :"Tidak ada rilis berdampak tinggi hari ini.";
+ renderFundamental();
  $("newsSaran").innerHTML="• "+(sisa.length?
   "Ada rilis besar tersisa jam "+sisa.map(e=>jamWIB(e.waktu)).join(", ")+
   " WIB. Hindari entry baru 15 menit sebelum dan sesudahnya."
@@ -1107,12 +1247,11 @@ async function muatHeadlines(){
   /fall|drop|lower|slide|decline|slump/i.test(t)?
   '<span class="tag tag-red">Turun</span>':
   '<span class="tag tag-yellow">Netral</span>';
- try{const url="https://api.allorigins.win/raw?url="+
-   encodeURIComponent("https://www.fxstreet.com/rss/news");
-  const teks=await(await fetch(url)).text();
+ try{const teks=await ambilLewatProxy("https://www.fxstreet.com/rss/news");
   const doc=new DOMParser().parseFromString(teks,"text/xml");
   const items=[...doc.querySelectorAll("item")].slice(0,5);
   if(!items.length)throw new Error("kosong");
+  headlineTerakhir=items.map(it=>it.querySelector("title")?.textContent||"");
   $("newsHeadlines").innerHTML=items.map(it=>{
    const judul=it.querySelector("title")?.textContent||"";
    const tgl=it.querySelector("pubDate")?.textContent;
@@ -1122,9 +1261,143 @@ async function muatHeadlines(){
     '<div class="berita-sumber">FXStreet'+(tgl?" · "+
      new Date(tgl).toLocaleString("id-ID",{day:"numeric",month:"short",
       hour:"2-digit",minute:"2-digit"}):"")+"</div></div></div>";}).join("");
+  renderFundamental();
  }catch(e){$("newsHeadlines").innerHTML=
   '<div class="muted">Headline gagal dimuat: '+e.message+
   '. Kalender tetap jalan.</div>';}}
+const ambilJurnal=()=>{try{return JSON.parse(
+ localStorage.getItem("jurnal_trade")||"[]")}catch(e){return[]}};
+const simpanJurnal=d=>localStorage.setItem("jurnal_trade",JSON.stringify(d));
+const uang=v=>(v<0?"-$":"$")+Math.abs(v).toFixed(2);
+function hitungLot(){
+ const modal=parseFloat($("lotModal").value)||0;
+ const risiko=parseFloat($("lotRisiko").value)||0;
+ localStorage.setItem("jurnal_modal",modal);
+ localStorage.setItem("jurnal_risiko",risiko);
+ const dolar=modal*risiko/100;
+ $("lotRisikoDolar").textContent=uang(dolar);
+ let lot=null;
+ if(rencanaTerakhir&&rencanaTerakhir.symbol==="XAUUSD"){
+  const jarak=Math.abs(rencanaTerakhir.entry-rencanaTerakhir.sl);
+  if(jarak>0)lot=dolar/(jarak*100);}
+ $("lotHasil").textContent=lot===null?
+  "Klik Lihat di chart dulu":lot.toFixed(3)+" lot";
+ return{modal,risiko,dolar,lot};}
+function renderJurnal(){
+ const kini=new Date();
+ $("jurnalBulan").textContent="JURNAL · "+kini.toLocaleDateString("id-ID",
+  {month:"long",year:"numeric"}).toUpperCase();
+ const mt5=localStorage.getItem("mt5_id")||"";
+ $("mt5Id").value=mt5;
+ $("mt5Status").textContent=mt5?"ID tersimpan: "+mt5:"Belum diisi.";
+ const modalTersimpan=localStorage.getItem("jurnal_modal");
+ const risikoTersimpan=localStorage.getItem("jurnal_risiko");
+ if(modalTersimpan)$("lotModal").value=modalTersimpan;
+ if(risikoTersimpan)$("lotRisiko").value=risikoTersimpan;
+ const {modal,risiko,dolar}=hitungLot();
+ const semua=ambilJurnal();
+ const bulanIni=semua.filter(t=>{const d=new Date(t.waktu);
+  return d.getMonth()===kini.getMonth()&&d.getFullYear()===kini.getFullYear();});
+ const hariIni=semua.filter(t=>samaHari(new Date(t.waktu),kini));
+ const profitBulan=bulanIni.reduce((s,t)=>s+(+t.profit||0),0);
+ const profitHari=hariIni.reduce((s,t)=>s+(+t.profit||0),0);
+ const selesai=bulanIni.filter(t=>t.hasil);
+ const menang=selesai.filter(t=>t.hasil==="TP").length;
+ const kalah=selesai.filter(t=>t.hasil==="SL").length;
+ const winrate=selesai.length?Math.round(menang/selesai.length*100):0;
+ const target=modal*.2,batasLoss=modal*.09,maksTrade=3;
+ $("aturModal").textContent=uang(modal);
+ $("aturPlan").textContent="Risiko "+risiko+"% · maks "+maksTrade+" trade/hari";
+ $("aturStatistik").textContent=bulanIni.length+" trade · winrate "+winrate+"%";
+ $("planTargetLabel").textContent="Target "+
+  kini.toLocaleDateString("id-ID",{month:"long"})+" ini";
+ $("planTarget").textContent=uang(profitBulan)+" dari "+uang(target);
+ $("planProgres").style.width=
+  Math.max(0,Math.min(100,target?profitBulan/target*100:0))+"%";
+ $("planRisiko").textContent=risiko+"%";
+ $("planRisikoDolar").textContent=uang(dolar)+" / trade";
+ $("planLoss").textContent=uang(Math.min(0,profitHari));
+ $("planBatasLoss").textContent="batas "+uang(-batasLoss);
+ $("planTrade").textContent=hariIni.length+" / "+maksTrade;
+ $("planSisaTrade").textContent=hariIni.length>=maksTrade?
+  "sudah penuh, berhenti":"sisa "+(maksTrade-hariIni.length)+" trade";
+ const berikut=kalender.filter(e=>e.waktu>kini&&e.dampak==="High"&&relevan(e))[0];
+ $("planJeda").innerHTML="Jeda berita: <b>30 menit</b>"+
+  (berikut?"<br>Rilis besar berikutnya "+jamWIB(berikut.waktu)+" WIB · "+
+   berikut.mataUang+" "+berikut.judul+
+   ". Jangan entry 30 menit sebelum dan sesudahnya.":"");
+ const perHari={};
+ bulanIni.forEach(t=>{const k=new Date(t.waktu).toDateString();
+  perHari[k]=perHari[k]||{jumlah:0,profit:0};
+  perHari[k].jumlah++;perHari[k].profit+=+t.profit||0;});
+ const hari=Object.values(perHari);
+ $("disiplinHari").textContent=
+  hari.filter(h=>h.jumlah<=maksTrade&&h.profit>=-batasLoss).length+
+  " dari "+hari.length;
+ $("disiplinLoss").textContent=
+  hari.filter(h=>h.profit<-batasLoss).length;
+ $("disiplinTrade").textContent=
+  hari.filter(h=>h.jumlah>maksTrade).length;
+ $("jurnalStats").innerHTML=bulanIni.length?
+  "Trade bulan ini: <b>"+bulanIni.length+"</b><br>"+
+  "Menang "+menang+" · Kalah "+kalah+" · Winrate <b>"+winrate+"%</b><br>"+
+  "Profit bulan ini: <b>"+uang(profitBulan)+"</b><br>"+
+  "Profit hari ini: <b>"+uang(profitHari)+"</b><br>"+
+  "Modal awal "+uang(modal)+" · saldo jurnal "+uang(modal+profitBulan)
+  :"Statistik muncul setelah ada trade di jurnal.";
+ $("journalHistory").innerHTML=semua.length?
+  "<table><tr><th>Tanggal</th><th>Simbol</th><th>Arah</th><th>Entry</th>"+
+  "<th>Hasil</th><th>Profit</th><th></th></tr>"+
+  semua.slice().reverse().map(t=>"<tr><td>"+
+   new Date(t.waktu).toLocaleDateString("id-ID",
+    {day:"numeric",month:"short"})+" "+
+   jamWIB(new Date(t.waktu))+"</td><td>"+t.simbol+"</td><td>"+t.arah+
+   "</td><td>"+(t.entry||"-")+"</td><td>"+(t.hasil||"jalan")+"</td><td>"+
+   uang(+t.profit||0)+'</td><td><button data-hapus="'+t.id+
+   '" style="background:none;border:0;color:#ff8f9a">×</button></td></tr>'
+  ).join("")+"</table>"
+  :"Belum ada trade.";
+ $("journalHistory").querySelectorAll("[data-hapus]").forEach(b=>
+  b.onclick=()=>{simpanJurnal(ambilJurnal().filter(t=>t.id!=b.dataset.hapus));
+   renderJurnal();});}
+function pasangJurnal(){
+ $("tabStatistik").onclick=()=>{
+  $("tabStatistik").classList.add("aktif");
+  $("tabSpreadsheet").classList.remove("aktif");
+  $("jurnalStatistik").style.display="block";
+  $("jurnalSpreadsheet").style.display="none";};
+ $("tabSpreadsheet").onclick=()=>{
+  $("tabSpreadsheet").classList.add("aktif");
+  $("tabStatistik").classList.remove("aktif");
+  $("jurnalStatistik").style.display="none";
+  $("jurnalSpreadsheet").style.display="block";renderJurnal();};
+ $("simpanMt5").onclick=()=>{
+  localStorage.setItem("mt5_id",$("mt5Id").value.trim());renderJurnal();};
+ $("catatTrade").onclick=()=>{
+  const f=$("formJurnal");
+  f.style.display=f.style.display==="none"?"block":"none";};
+ $("jurnalDariRencana").onclick=()=>{
+  if(!rencanaTerakhir){alert("Belum ada rencana. Klik Lihat di chart dulu.");return;}
+  $("jSimbol").value=rencanaTerakhir.symbol;
+  $("jArah").value=rencanaTerakhir.tp>rencanaTerakhir.entry?"BUY":"SELL";
+  $("jEntry").value=fmt(rencanaTerakhir.entry);
+  $("jSL").value=fmt(rencanaTerakhir.sl);
+  $("jTP").value=fmt(rencanaTerakhir.tp);
+  const {lot}=hitungLot();
+  if(lot!==null)$("jLot").value=lot.toFixed(3);};
+ $("jurnalSimpan").onclick=()=>{
+  const semua=ambilJurnal();
+  semua.push({id:Date.now(),waktu:new Date().toISOString(),
+   simbol:$("jSimbol").value,arah:$("jArah").value,
+   hasil:$("jHasil").value,entry:$("jEntry").value,
+   sl:$("jSL").value,tp:$("jTP").value,lot:$("jLot").value,
+   profit:parseFloat($("jProfit").value)||0,
+   catatan:$("jCatatan").value});
+  simpanJurnal(semua);
+  $("jProfit").value="";$("jCatatan").value="";
+  $("formJurnal").style.display="none";renderJurnal();};
+ $("lotModal").oninput=renderJurnal;
+ $("lotRisiko").oninput=renderJurnal;}
 function navigate(pageId,btn){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  document.querySelectorAll("footer button").forEach(b=>b.classList.remove("active"));
@@ -1132,7 +1405,8 @@ function navigate(pageId,btn){
  if(pageId==="pageChart"){chart.applyOptions({width:$("chart").clientWidth});
   mintaGambar();}
  if(pageId==="pageAnalysis"){renderRekomendasi();muatTrenMulti();}
- if(pageId==="pageNews")muatNews();}
+ if(pageId==="pageNews")muatNews();
+ if(pageId==="pageJournal")renderJurnal();}
 document.querySelectorAll("footer button").forEach(b=>
  b.onclick=()=>navigate(b.dataset.page,b));
 function gantiSimbol(baru){const lama=symbol;symbol=baru;
@@ -1156,7 +1430,7 @@ $("simpanKey").onclick=()=>{const isi=$("apiKey").value.trim();
  else localStorage.removeItem("twelve_key");
  $("apiKey").value="";tampilKeyStatus();reload();};
 $("timeframe").value=timeframe;$("settingTimeframe").value=timeframe;
-buatIndikator();tampilKeyStatus();initChart();reload();muatNews();
+buatIndikator();tampilKeyStatus();pasangJurnal();initChart();reload();muatNews();
 connect().catch(e=>setStatus("Koneksi gagal: "+e.message));
 </script>
 </body>
