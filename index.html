@@ -226,7 +226,7 @@ footer button.active{color:#39c99a;background:#123b34;border-color:#1e8067;font-
   <div class="panel">
     <div class="section-title">APPLICATION INFORMATION</div>
     <div class="muted">Trading Analyzer<br>
-      Created by: Ferizal Nurdiansyah<br>Version: 5.5.0</div>
+      Created by: Ferizal Nurdiansyah<br>Version: 5.6.0</div>
   </div>
 </section>
 
@@ -693,8 +693,6 @@ function bukaDB(){
   });
   return dbJanji;
 }
-/* Nama kunci diganti supaya cache lama yang sudah bolong
-   karena saringan versi sebelumnya tidak dipakai lagi */
 const cacheKey = () => "bars2_" + symbol + "_" + timeframe;
 async function loadCache(){
   try {
@@ -714,11 +712,7 @@ async function saveCache(){
       .put(simpan, cacheKey());
   } catch(e){}
 }
-/* Buang candle libur, disaring per RANGKAIAN.
-   BTC bebas dari semua saringan: pasarnya jalan 24 jam,
-   dan data BTC dari Twelve update-nya jarang sehingga
-   kelihatan diam, padahal bukan libur. Menyaringnya
-   bikin chart bolong-bolong. */
+/* Buang candle libur per rangkaian. BTC bebas saringan. */
 function saringDatar(daftar){
   if (symbol === "BTCUSD") return daftar;
   let hasil = daftar.filter(b => {
@@ -1122,6 +1116,10 @@ function detectFVG(){
   fvgs = [atasHarga, bawahHarga].filter(Boolean);
 }
 
+/* Zona: syarat diperberat supaya tidak sensitif pas sideways.
+   Pergi minimal 3,5x body rata-rata, candle perginya wajib
+   body besar, zona tengah range pas sideways dibuang, dan
+   yang disimpan cuma 2 terkuat per sisi. */
 function detectZones(){
   zones = [];
   if (bars.length < 30 || !swingsMayor.length) return;
@@ -1131,6 +1129,11 @@ function detectZones(){
   const dekat = bars.slice(-500);
   const rentang = (Math.max(...dekat.map(b=>b.high)) -
                    Math.min(...dekat.map(b=>b.low))) * 3 || priceSpan * 3;
+  const potong200 = bars.slice(-200);
+  const rangeAtas = Math.max(...potong200.map(b => b.high));
+  const rangeBawah = Math.min(...potong200.map(b => b.low));
+  const rangeLebar = rangeAtas - rangeBawah;
+  const sideways = trenStruktur === 0;
 
   swingsMayor.forEach(sw => {
     if (Math.abs(sw.harga - harga) > rentang) return;
@@ -1153,9 +1156,16 @@ function detectZones(){
       ? sebelum.reduce((s,b) => s + body(b), 0) / sebelum.length : 0;
     if (!rata) return;
     const kekuatan = pergi / rata;
-    if (kekuatan <= 2) return;
+    if (kekuatan <= 3.5) return;
+    const bodyPergi = Math.max(...sesudah.slice(0, 5).map(body));
+    if (bodyPergi < rata * 1.8) return;
 
     const atas = asal.high, bawah = asal.low;
+    if (sideways && rangeLebar > 0){
+      const tengah = (atas + bawah) / 2;
+      const posisi = (tengah - rangeBawah) / rangeLebar;
+      if (posisi > 0.25 && posisi < 0.75) return;
+    }
     const peristiwa = struktur.find(e =>
       e.idx > sw.idx && e.idx <= sw.idx + 25 && e.naik === !supply);
     const adaFvg = bars.slice(idxAsal, Math.min(idxAsal + 3, bars.length - 2))
@@ -1208,10 +1218,17 @@ function detectZones(){
 
   kandidat.sort((a,b) => b.skor - a.skor);
   const terpilih = [];
+  const hitung = { SUPPLY:0, DEMAND:0, TEMBUS:0 };
   kandidat.forEach(z => {
-    if (terpilih.length >= 12) return;
     if (terpilih.some(t => t.jenis === z.jenis &&
         tumpang(t.atas, t.bawah, z.atas, z.bawah))) return;
+    if (z.tembus){
+      if (hitung.TEMBUS >= 2) return;
+      hitung.TEMBUS++;
+    } else {
+      if (hitung[z.jenis] >= 2) return;
+      hitung[z.jenis]++;
+    }
     terpilih.push(z);
   });
   zones = terpilih.sort((a,b) => a.idxAsal - b.idxAsal);
